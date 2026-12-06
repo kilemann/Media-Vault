@@ -1,0 +1,320 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
+package no.kilemann.mediavault.ui
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FolderSpecial
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import no.kilemann.mediavault.BuildConfig
+import no.kilemann.mediavault.data.MediaItem
+import no.kilemann.mediavault.data.MediaViewModel
+import no.kilemann.mediavault.data.SortOrder
+
+private enum class Tab(val label: String) { GALLERY("Galleri"), SOURCES("Kilder"), CLEANUP("Rydd") }
+
+private val mediaPermissions: Array<String> =
+    if (Build.VERSION.SDK_INT >= 34) arrayOf(
+        Manifest.permission.READ_MEDIA_IMAGES,
+        Manifest.permission.READ_MEDIA_VIDEO,
+        Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+    ) else arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+
+@Composable
+fun AppRoot(vm: MediaViewModel) {
+    val context = LocalContext.current
+    val access by vm.access.collectAsStateWithLifecycle()
+    val gallery by vm.gallery.collectAsStateWithLifecycle()
+    val filter by vm.filter.collectAsStateWithLifecycle()
+
+    val permLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { vm.reload() }
+
+    var tab by rememberSaveable { mutableStateOf(Tab.GALLERY) }
+    var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var showInfo by remember { mutableStateOf(false) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var sortMenu by remember { mutableStateOf(false) }
+    var columns by rememberSaveable { mutableIntStateOf(4) }
+
+    // ---- Sletting: bekreft -> skjulte filer slettes, resten via systemets papirkurv-dialog ----
+    var pendingDelete by remember { mutableStateOf<List<MediaItem>?>(null) }
+    val trashLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { vm.reload() }
+    val requestDelete: (List<MediaItem>) -> Unit = { if (it.isNotEmpty()) pendingDelete = it }
+
+    if (!access.full && !access.partial && !access.allFiles) {
+        PermissionScreen(
+            onRequest = { permLauncher.launch(mediaPermissions) },
+            onOpenSettings = {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                )
+            },
+        )
+        return
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                navigationIcon = {
+                    IconButton(onClick = { showInfo = true }) { Icon(Icons.Filled.Info, "Info") }
+                },
+                title = {
+                    Column {
+                        Text("Media Vault", fontWeight = FontWeight.SemiBold)
+                        Text("v${BuildConfig.VERSION_NAME}", fontSize = 11.sp, color = Color.Gray)
+                    }
+                },
+                actions = {
+                    if (tab == Tab.GALLERY) {
+                        IconButton(onClick = {
+                            searchOpen = !searchOpen
+                            if (!searchOpen) vm.setQuery("")
+                        }) { Icon(if (searchOpen) Icons.Filled.Close else Icons.Filled.Search, "Søk") }
+                        Box {
+                            IconButton(onClick = { sortMenu = true }) {
+                                Icon(Icons.AutoMirrored.Filled.Sort, "Sortering")
+                            }
+                            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                                SortOrder.entries.forEach { s ->
+                                    DropdownMenuItem(
+                                        text = { Text((if (filter.sort == s) "✓ " else "    ") + s.label) },
+                                        onClick = { vm.setSort(s); sortMenu = false },
+                                    )
+                                }
+                            }
+                        }
+                        IconButton(onClick = { columns = if (columns >= 6) 3 else columns + 1 }) {
+                            Icon(Icons.Filled.GridView, "Rutenett ($columns)")
+                        }
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            NavigationBar {
+                Tab.entries.forEach { t ->
+                    NavigationBarItem(
+                        selected = tab == t,
+                        onClick = { tab = t },
+                        icon = {
+                            Icon(
+                                when (t) {
+                                    Tab.GALLERY -> Icons.Filled.PhotoLibrary
+                                    Tab.SOURCES -> Icons.Filled.FolderSpecial
+                                    Tab.CLEANUP -> Icons.Filled.CleaningServices
+                                },
+                                null,
+                            )
+                        },
+                        label = { Text(t.label) },
+                    )
+                }
+            }
+        },
+    ) { pad ->
+        Box(Modifier.padding(pad).fillMaxSize()) {
+            when (tab) {
+                Tab.GALLERY -> GalleryScreen(
+                    vm = vm,
+                    searchOpen = searchOpen,
+                    columns = columns,
+                    partialAccess = !access.full && access.partial,
+                    onRequestFull = { permLauncher.launch(mediaPermissions) },
+                    onOpen = { viewerIndex = it },
+                )
+                Tab.SOURCES -> SourcesScreen(vm = vm, onPicked = { tab = Tab.GALLERY })
+                Tab.CLEANUP -> CleanupScreen(vm = vm, onDelete = requestDelete)
+            }
+        }
+    }
+
+    viewerIndex?.let { start ->
+        BackHandler { viewerIndex = null }
+        ViewerScreen(
+            items = gallery.items,
+            startIndex = start,
+            onClose = { viewerIndex = null },
+            onDelete = { requestDelete(listOf(it)) },
+        )
+    }
+
+    pendingDelete?.let { items ->
+        val hidden = items.count { it.file != null }
+        val normal = items.size - hidden
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Slette ${items.size} ${if (items.size == 1) "element" else "elementer"}?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Totalt ${formatSize(items.sumOf { it.size })}")
+                    if (normal > 0) Text("$normal flyttes til papirkurven (kan gjenopprettes i 30 dager).")
+                    if (hidden > 0) Text(
+                        "$hidden ligger i skjulte mapper og slettes PERMANENT.",
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDelete = null
+                    val sender = vm.prepareDelete(items)
+                    if (sender != null) trashLauncher.launch(IntentSenderRequest.Builder(sender).build())
+                    else vm.reload()
+                }) { Text("Slett") }
+            },
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Avbryt") } },
+        )
+    }
+
+    if (showInfo) InfoDialog(vm = vm, onDismiss = { showInfo = false })
+}
+
+@Composable
+private fun PermissionScreen(onRequest: () -> Unit, onOpenSettings: () -> Unit) {
+    Surface(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().padding(32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("Media Vault", style = MaterialTheme.typography.headlineMedium, color = Gold)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                "Appen trenger tilgang til bilder og videoer for å vise alt på telefonen. " +
+                    "Velg «Tillat alle» når Android spør.",
+            )
+            Spacer(Modifier.height(24.dp))
+            Button(onClick = onRequest) { Text("Gi tilgang") }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = onOpenSettings) { Text("Åpne app-innstillinger") }
+        }
+    }
+}
+
+@Composable
+private fun InfoDialog(vm: MediaViewModel, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val access by vm.access.collectAsStateWithLifecycle()
+    val all by vm.allItems.collectAsStateWithLifecycle()
+    val includeHidden by vm.includeHidden.collectAsStateWithLifecycle()
+    val scanning by vm.hiddenScanning.collectAsStateWithLifecycle()
+
+    val images = all.count { !it.isVideo }
+    val videos = all.size - images
+    val hiddenCount = all.count { it.hidden }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Media Vault v${BuildConfig.VERSION_NAME}") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Alle bilder og videoer på telefonen samlet: kamera, skjermbilder og bilder fra apper.")
+                Text("$images bilder · $videos videoer · ${formatSize(all.sumOf { it.size })}")
+                if (hiddenCount > 0) Text("Herav $hiddenCount fra skjulte mapper", color = Color.Gray)
+                HorizontalDivider()
+                Text("Tilgang til bilder/video: " + when {
+                    access.full -> "Full"
+                    access.partial -> "Kun utvalgte"
+                    else -> "Ingen"
+                })
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Ta med skjulte mapper (.nomedia)")
+                        Text(
+                            if (access.allFiles) "Tilgang til alle filer: gitt" else "Krever «Tilgang til alle filer»",
+                            fontSize = 12.sp, color = Color.Gray,
+                        )
+                    }
+                    Switch(checked = includeHidden && access.allFiles, onCheckedChange = { on ->
+                        if (on && !access.allFiles) {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                    Uri.parse("package:${context.packageName}"),
+                                )
+                            )
+                            vm.setIncludeHidden(true)
+                        } else vm.setIncludeHidden(on)
+                    })
+                }
+                OutlinedButton(
+                    onClick = { vm.reload(rescanHidden = true) },
+                    enabled = access.allFiles && includeHidden && !scanning,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (scanning) "Skanner …" else "Skann skjulte mapper på nytt") }
+                HorizontalDivider()
+                Text(
+                    "Batteri: appen jobber bare mens den er åpen. Miniatyrer hentes fra systemets cache, " +
+                        "og den store mappeskanningen kjøres kun første gang eller når du ber om det.",
+                    fontSize = 12.sp, color = Color.Gray,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Lukk") } },
+        modifier = Modifier.background(Color.Transparent),
+    )
+}

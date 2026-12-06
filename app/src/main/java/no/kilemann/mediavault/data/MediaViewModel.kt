@@ -1,0 +1,227 @@
+package no.kilemann.mediavault.data
+
+import android.app.Application
+import android.content.IntentSender
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+enum class TypeFilter(val label: String) { ALL("Alle"), IMAGES("Bilder"), VIDEOS("Video") }
+
+enum class SortOrder(val label: String) {
+    NEWEST("Nyeste først"), OLDEST("Eldste først"), LARGEST("Største først"), NAME("Navn")
+}
+
+data class Filter(
+    val type: TypeFilter = TypeFilter.ALL,
+    val source: Source? = null,
+    val dir: String? = null,
+    val query: String = "",
+    val sort: SortOrder = SortOrder.NEWEST,
+)
+
+sealed interface GridEntry {
+    val key: String
+
+    data class Header(val label: String) : GridEntry {
+        override val key get() = "h:$label"
+    }
+
+    data class Cell(val item: MediaItem, val index: Int) : GridEntry {
+        override val key get() = item.key
+    }
+}
+
+data class GalleryData(val items: List<MediaItem> = emptyList(), val entries: List<GridEntry> = emptyList())
+
+data class AccessState(
+    val full: Boolean = false,
+    val partial: Boolean = false,
+    val allFiles: Boolean = false,
+)
+
+sealed interface DupState {
+    data object Idle : DupState
+    data class Running(val done: Int, val total: Int) : DupState
+    data class Done(val groups: List<List<MediaItem>>) : DupState
+}
+
+class MediaViewModel(app: Application) : AndroidViewModel(app) {
+
+    val repo = MediaRepository(app)
+
+    private val msItems = MutableStateFlow<List<MediaItem>>(emptyList())
+    private val hiddenItems = MutableStateFlow<List<MediaItem>>(emptyList())
+
+    val includeHidden = MutableStateFlow(repo.includeHidden)
+    val filter = MutableStateFlow(Filter())
+    val loading = MutableStateFlow(false)
+    val hiddenScanning = MutableStateFlow(false)
+    val access = MutableStateFlow(AccessState())
+    val dupState = MutableStateFlow<DupState>(DupState.Idle)
+
+    private var lastGeneration = Long.MIN_VALUE
+    private var loadJob: Job? = null
+    private var changeJob: Job? = null
+    private var dupJob: Job? = null
+
+    val allItems: StateFlow<List<MediaItem>> =
+        combine(msItems, hiddenItems, includeHidden) { ms, hid, inc -> if (inc) ms + hid else ms }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val gallery: StateFlow<GalleryData> =
+        combine(allItems, filter) { items, f -> buildGallery(items, f) }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, GalleryData())
+
+    // ---------- Lasting (kun når appen er åpen – ingen bakgrunnsjobber) ----------
+
+    fun refreshAccess() {
+        access.value = AccessState(repo.hasFullMediaAccess(), repo.hasPartialAccess(), repo.hasAllFilesAccess())
+    }
+
+    fun reload(rescanHidden: Boolean = false) {
+        refreshAccess()
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch(Dispatchers.IO) {
+            val acc = access.value
+            if (!acc.full && !acc.partial && !acc.allFiles) {
+                msItems.value = emptyList(); hiddenItems.value = emptyList(); return@launch
+            }
+            loading.value = true
+            val ms = try { repo.queryMediaStore() } catch (_: Exception) { null }
+            lastGeneration = repo.generation()
+            if (ms != null) msItems.value = ms.items
+            loading.value = false
+
+            if (acc.allFiles && includeHidden.value) {
+                var dirs = repo.cachedHiddenDirs()
+                if (rescanHidden || dirs == null) {
+                    hiddenScanning.value = true
+                    dirs = try { repo.scanHiddenDirs() } finally { hiddenScanning.value = false }
+                }
+                hiddenItems.value = repo.listHiddenFiles(dirs ?: emptySet(), ms?.paths ?: emptySet())
+            } else {
+                hiddenItems.value = emptyList()
+            }
+        }
+    }
+
+    /** Kalles fra onResume: laster bare på nytt hvis MediaStore faktisk er endret. */
+    fun onResume() {
+        val before = access.value
+        refreshAccess()
+        val now = access.value
+        val gen = repo.generation()
+        if (now != before || gen != lastGeneration || msItems.value.isEmpty()) reload()
+    }
+
+    /** ContentObserver-varsel: vent til det roer seg (f.eks. burst-bilder) før vi laster. */
+    fun onMediaChanged() {
+        changeJob?.cancel()
+        changeJob = viewModelScope.launch {
+            delay(1500)
+            if (repo.generation() != lastGeneration) reload()
+        }
+    }
+
+    fun setIncludeHidden(v: Boolean) {
+        repo.includeHidden = v
+        includeHidden.value = v
+        reload()
+    }
+
+    // ---------- Filter ----------
+
+    fun setType(t: TypeFilter) { filter.value = filter.value.copy(type = t) }
+    fun setSort(s: SortOrder) { filter.value = filter.value.copy(sort = s) }
+    fun setQuery(q: String) { filter.value = filter.value.copy(query = q) }
+    fun showSource(s: Source?) { filter.value = filter.value.copy(source = s, dir = null) }
+    fun showDir(d: String?) { filter.value = filter.value.copy(dir = d, source = null) }
+
+    private val monthFmt = DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag("nb-NO"))
+    private val zone = ZoneId.systemDefault()
+
+    private fun buildGallery(items: List<MediaItem>, f: Filter): GalleryData {
+        val q = f.query.trim().lowercase()
+        val filtered = items.filter { m ->
+            (f.type == TypeFilter.ALL || (f.type == TypeFilter.VIDEOS) == m.isVideo) &&
+                (f.source == null || m.source == f.source) &&
+                (f.dir == null || m.dir == f.dir) &&
+                (q.isEmpty() || m.name.lowercase().contains(q) || m.dir.lowercase().contains(q) ||
+                    m.source.label.lowercase().contains(q))
+        }
+        val sorted = when (f.sort) {
+            SortOrder.NEWEST -> filtered.sortedByDescending { it.dateMs }
+            SortOrder.OLDEST -> filtered.sortedBy { it.dateMs }
+            SortOrder.LARGEST -> filtered.sortedByDescending { it.size }
+            SortOrder.NAME -> filtered.sortedBy { it.name.lowercase() }
+        }
+        val byDate = f.sort == SortOrder.NEWEST || f.sort == SortOrder.OLDEST
+        val entries = ArrayList<GridEntry>(sorted.size + 64)
+        var lastMonth = Int.MIN_VALUE
+        sorted.forEachIndexed { i, m ->
+            if (byDate) {
+                val dt = Instant.ofEpochMilli(m.dateMs).atZone(zone)
+                val monthKey = dt.year * 12 + dt.monthValue
+                if (monthKey != lastMonth) {
+                    lastMonth = monthKey
+                    entries += GridEntry.Header(monthFmt.format(dt).replaceFirstChar { it.uppercase() })
+                }
+            }
+            entries += GridEntry.Cell(m, i)
+        }
+        return GalleryData(sorted, entries)
+    }
+
+    // ---------- Duplikater ----------
+
+    fun startDuplicateScan() {
+        dupJob?.cancel()
+        dupState.value = DupState.Running(0, 0)
+        val snapshot = allItems.value
+        dupJob = viewModelScope.launch(Dispatchers.IO) {
+            var lastReport = 0L
+            val groups = repo.findDuplicates(snapshot) { done, total ->
+                val now = System.currentTimeMillis()
+                if (now - lastReport > 200 || done == total) {
+                    lastReport = now
+                    dupState.value = DupState.Running(done, total)
+                }
+            }
+            dupState.value = DupState.Done(groups)
+        }
+    }
+
+    fun cancelDuplicateScan() {
+        dupJob?.cancel()
+        dupState.value = DupState.Idle
+    }
+
+    // ---------- Sletting ----------
+
+    /** Sletter skjulte filer direkte og returnerer systemdialog for resten (papirkurv). */
+    fun prepareDelete(items: List<MediaItem>): IntentSender? {
+        val hidden = items.filter { it.file != null }
+        if (hidden.isNotEmpty()) {
+            repo.deleteFiles(hidden)
+            val gone = hidden.map { it.key }.toSet()
+            hiddenItems.value = hiddenItems.value.filterNot { it.key in gone }
+        }
+        return repo.trashRequest(items)
+    }
+}
