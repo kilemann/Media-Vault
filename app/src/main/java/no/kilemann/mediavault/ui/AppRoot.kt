@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
@@ -75,12 +76,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.kilemann.mediavault.BuildConfig
+import no.kilemann.mediavault.data.FileItem
 import no.kilemann.mediavault.data.MediaItem
 import no.kilemann.mediavault.data.MediaViewModel
 import no.kilemann.mediavault.data.SortOrder
 import no.kilemann.mediavault.data.UpdateState
 
-private enum class Tab(val label: String) { GALLERY("Galleri"), SOURCES("Kilder"), CLEANUP("Rydd") }
+private enum class Tab(val label: String) { GALLERY("Galleri"), SOURCES("Kilder"), FILES("Filer"), CLEANUP("Rydd") }
 
 private val mediaPermissions: Array<String> =
     if (Build.VERSION.SDK_INT >= 34) arrayOf(
@@ -126,6 +128,8 @@ fun AppRoot(vm: MediaViewModel) {
 
     // ---- Sletting: bekreft -> skjulte filer slettes, resten via systemets papirkurv-dialog ----
     var pendingDelete by remember { mutableStateOf<List<MediaItem>?>(null) }
+    var openFile by remember { mutableStateOf<FileItem?>(null) }
+    var pendingFileDelete by remember { mutableStateOf<List<FileItem>?>(null) }
     val trashLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { vm.reload() }
@@ -147,8 +151,9 @@ fun AppRoot(vm: MediaViewModel) {
     //      (Galleri, uten søk, filter eller valg). Registreres før skjermene, så en skjerm med
     //      egen BackHandler (f.eks. valg i Rydd) får forrang mens den er aktiv.
     val filtered = filter.source != null || filter.dir != null
-    BackHandler(enabled = viewerIndex != null || selecting || searchOpen || filtered || tab != Tab.GALLERY) {
+    BackHandler(enabled = openFile != null || viewerIndex != null || selecting || searchOpen || filtered || tab != Tab.GALLERY) {
         when {
+            openFile != null -> openFile = null
             viewerIndex != null -> viewerIndex = null
             selecting -> selection.clear()
             searchOpen -> { searchOpen = false; vm.setQuery("") }
@@ -219,6 +224,7 @@ fun AppRoot(vm: MediaViewModel) {
                                 when (t) {
                                     Tab.GALLERY -> Icons.Filled.PhotoLibrary
                                     Tab.SOURCES -> Icons.Filled.FolderSpecial
+                                    Tab.FILES -> Icons.Filled.Folder
                                     Tab.CLEANUP -> Icons.Filled.CleaningServices
                                 },
                                 null,
@@ -244,6 +250,7 @@ fun AppRoot(vm: MediaViewModel) {
                     onToggleGroup = toggleGroup,
                 )
                 Tab.SOURCES -> SourcesScreen(vm = vm, onPicked = { tab = Tab.GALLERY; cameFromSources = true })
+                Tab.FILES -> FilesScreen(vm = vm, onOpen = { openFile = it }, onDelete = { pendingFileDelete = it })
                 Tab.CLEANUP -> CleanupScreen(vm = vm, onDelete = requestDelete)
             }
         }
@@ -255,6 +262,32 @@ fun AppRoot(vm: MediaViewModel) {
             startIndex = start,
             onClose = { viewerIndex = null },
             onDelete = { requestDelete(listOf(it)) },
+        )
+    }
+
+    openFile?.let { f ->
+        FileViewer(
+            item = f,
+            onClose = { openFile = null },
+            onDelete = { pendingFileDelete = listOf(it) },
+            onChanged = { vm.reloadFiles() },
+        )
+    }
+
+    pendingFileDelete?.let { items ->
+        AlertDialog(
+            onDismissRequest = { pendingFileDelete = null },
+            title = { Text("Slette ${items.size} ${if (items.size == 1) "fil" else "filer"}?") },
+            text = { Text("Totalt ${formatSize(items.sumOf { it.size })}. Flyttes til papirkurven (kan gjenopprettes i 30 dager).") },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingFileDelete = null
+                    if (openFile?.let { o -> items.any { it.key == o.key } } == true) openFile = null
+                    val sender = vm.prepareDeleteFiles(items)
+                    if (sender != null) trashLauncher.launch(IntentSenderRequest.Builder(sender).build())
+                }) { Text("Slett") }
+            },
+            dismissButton = { TextButton(onClick = { pendingFileDelete = null }) { Text("Avbryt") } },
         )
     }
 

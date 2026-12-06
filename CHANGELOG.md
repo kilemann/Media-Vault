@@ -2,6 +2,26 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.4.0] – 2026-12-06
+
+### Nytt
+- Ny fane «Filer»: alle andre filer på telefonen (dokumenter, lyd, arkiver, APK og annet), med søk,
+  kategorier med antall, sortering, flervalg, deling og sletting til papirkurv
+- Filene åpnes inne i appen:
+  - PDF: alle sider, klype-zoom og dobbelttrykk, sideteller
+  - Lyd: avspilling med Media3 (pauser når appen legges bort)
+  - Tekst/kode/CSV/JSON/SCL m.m.: med linjenummer (de første 2 MB)
+  - Word (DOCX), PowerPoint (PPTX) og OpenDocument: teksten i dokumentet
+  - Excel (XLSX): tabellvisning per ark (verdier, ikke formler)
+  - ZIP, TAR, TAR.GZ og 7z: innholdsliste og «Pakk ut hit»
+  - APK: navn, ikon, versjon og «Installer»
+  - Andre typer: detaljer og «Åpne med annen app»
+- «Åpne med annen app» finnes alltid i toppmenyen som reserve
+- Krever «Tilgang til alle filer» (samme som for skjulte mapper)
+
+### Begrensninger
+- RAR og gamle Office-formater (.doc/.xls/.ppt) åpnes med annen app
+
 ## [0.3.0] – 2026-12-06
 
 ### Nytt

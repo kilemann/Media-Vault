@@ -145,3 +145,33 @@ fun shareItems(context: Context, items: List<MediaItem>) {
     send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
 }
+
+// ---------- Filer (dokumenter, lyd, arkiver …) ----------
+
+fun fileUri(context: Context, f: no.kilemann.mediavault.data.FileItem): Uri =
+    FileProvider.getUriForFile(context, context.packageName + ".files", f.file)
+
+fun shareFiles(context: Context, items: List<no.kilemann.mediavault.data.FileItem>) {
+    if (items.isEmpty()) return
+    val uris = items.map { fileUri(context, it) }
+    val send = if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
+    else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+    send.type = if (items.size == 1) items[0].mime else "*/*"
+    val clip = ClipData.newRawUri(null, uris[0])
+    uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
+    send.clipData = clip
+    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+}
+
+/** Reserveløsning: åpne i en annen app. */
+fun openWith(context: Context, f: no.kilemann.mediavault.data.FileItem) {
+    val view = Intent(Intent.ACTION_VIEW)
+        .setDataAndType(fileUri(context, f), f.mime)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    try {
+        context.startActivity(Intent.createChooser(view, "Åpne med"))
+    } catch (_: Exception) {
+        android.widget.Toast.makeText(context, "Ingen app kan åpne denne filen", android.widget.Toast.LENGTH_SHORT).show()
+    }
+}

@@ -1,0 +1,218 @@
+@file:OptIn(ExperimentalFoundationApi::class)
+
+package no.kilemann.mediavault.ui
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.Attachment
+import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.FolderZip
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Slideshow
+import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import no.kilemann.mediavault.data.FileCategory
+import no.kilemann.mediavault.data.FileItem
+import no.kilemann.mediavault.data.FileKind
+import no.kilemann.mediavault.data.FileSort
+import no.kilemann.mediavault.data.MediaViewModel
+
+fun fileIcon(kind: FileKind): ImageVector = when (kind) {
+    FileKind.PDF -> Icons.Filled.PictureAsPdf
+    FileKind.AUDIO -> Icons.Filled.AudioFile
+    FileKind.TEXT -> Icons.Filled.Code
+    FileKind.DOCX, FileKind.ODF -> Icons.Filled.Description
+    FileKind.XLSX -> Icons.Filled.TableChart
+    FileKind.PPTX -> Icons.Filled.Slideshow
+    FileKind.ZIP, FileKind.TAR, FileKind.TGZ, FileKind.SEVENZ, FileKind.RAR -> Icons.Filled.FolderZip
+    FileKind.APK -> Icons.Filled.Android
+    FileKind.OTHER -> Icons.Filled.Attachment
+}
+
+@Composable
+fun FilesScreen(
+    vm: MediaViewModel,
+    onOpen: (FileItem) -> Unit,
+    onDelete: (List<FileItem>) -> Unit,
+) {
+    val context = LocalContext.current
+    val access by vm.access.collectAsStateWithLifecycle()
+    val data by vm.files.collectAsStateWithLifecycle()
+    val filter by vm.fileFilter.collectAsStateWithLifecycle()
+    val loading by vm.filesLoading.collectAsStateWithLifecycle()
+    val selected = remember { mutableStateMapOf<String, FileItem>() }
+    var sortMenu by remember { mutableStateOf(false) }
+
+    LaunchedEffect(access.allFiles) { if (access.allFiles) vm.loadFilesIfNeeded() }
+    LaunchedEffect(data.items) {
+        val keys = data.items.mapTo(HashSet()) { it.key }
+        selected.keys.filter { it !in keys }.forEach { selected.remove(it) }
+    }
+    BackHandler(enabled = selected.isNotEmpty()) { selected.clear() }
+
+    if (!access.allFiles) {
+        Column(
+            Modifier.fillMaxSize().padding(28.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("For å vise dokumenter, lyd, arkiver og APK-filer trenger appen «Tilgang til alle filer».")
+            Spacer(Modifier.height(16.dp))
+            Button(onClick = {
+                context.startActivity(
+                    Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${context.packageName}"))
+                )
+            }) { Text("Gi tilgang") }
+        }
+        return
+    }
+
+    fun toggle(f: FileItem) { if (selected.remove(f.key) == null) selected[f.key] = f }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = filter.query,
+                onValueChange = vm::setFileQuery,
+                placeholder = { Text("Søk i filnavn og mapper") },
+                singleLine = true,
+                modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+            )
+            Box {
+                IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sortering") }
+                DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                    FileSort.entries.forEach { s ->
+                        DropdownMenuItem(
+                            text = { Text((if (filter.sort == s) "✓ " else "    ") + s.label) },
+                            onClick = { vm.setFileSort(s); sortMenu = false },
+                        )
+                    }
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            FilterChip(selected = filter.category == null, onClick = { vm.setFileCategory(null) },
+                label = { Text("Alle (${data.total})") })
+            FileCategory.entries.forEach { c ->
+                val n = data.counts[c] ?: 0
+                if (n > 0 || filter.category == c) FilterChip(
+                    selected = filter.category == c,
+                    onClick = { vm.setFileCategory(if (filter.category == c) null else c) },
+                    label = { Text("${c.label} ($n)") },
+                )
+            }
+        }
+
+        Box(Modifier.weight(1f)) {
+            if (data.items.isEmpty()) {
+                if (loading) CircularProgressIndicator(Modifier.align(Alignment.Center))
+                else Text("Ingen filer her", Modifier.align(Alignment.Center), color = Color.Gray)
+            } else {
+                LazyColumn(Modifier.fillMaxSize()) {
+                    items(data.items, key = { it.key }) { f ->
+                        val isSel = selected.containsKey(f.key)
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .combinedClickable(
+                                    onClick = { if (selected.isNotEmpty()) toggle(f) else onOpen(f) },
+                                    onLongClick = { toggle(f) },
+                                )
+                                .background(if (isSel) Color(0x33F2B544) else Color.Transparent)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier.size(40.dp).background(Color(0xFF1F262E), RoundedCornerShape(8.dp)),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(fileIcon(f.kind), null, tint = Gold) }
+                            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    "${formatSize(f.size)} · ${formatDate(f.dateMs)} · ${f.dir.ifEmpty { "/" }}",
+                                    fontSize = 12.sp, color = Color.Gray, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (selected.isNotEmpty()) Checkbox(checked = isSel, onCheckedChange = { toggle(f) })
+                        }
+                    }
+                }
+            }
+        }
+
+        if (selected.isNotEmpty()) {
+            Surface(tonalElevation = 3.dp) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "${selected.size} valgt · ${formatSize(selected.values.sumOf { it.size })}",
+                        Modifier.weight(1f), fontWeight = FontWeight.Medium,
+                    )
+                    OutlinedButton(onClick = { data.items.forEach { selected[it.key] = it } }) { Text("Alle") }
+                    Spacer(Modifier.width(6.dp))
+                    OutlinedButton(onClick = { shareFiles(context, selected.values.toList()) }) { Text("Del") }
+                    Spacer(Modifier.width(6.dp))
+                    Button(onClick = { onDelete(selected.values.toList()) }) { Text("Slett") }
+                }
+            }
+        }
+    }
+}

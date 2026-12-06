@@ -33,6 +33,16 @@ data class Filter(
     val sort: SortOrder = SortOrder.NEWEST,
 )
 
+enum class FileSort(val label: String) { NEWEST("Nyeste først"), LARGEST("Største først"), NAME("Navn") }
+
+data class FileFilter(val category: FileCategory? = null, val query: String = "", val sort: FileSort = FileSort.NEWEST)
+
+data class FilesData(
+    val items: List<FileItem> = emptyList(),
+    val counts: Map<FileCategory, Int> = emptyMap(),
+    val total: Int = 0,
+)
+
 sealed interface GridEntry {
     val key: String
 
@@ -76,6 +86,25 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
     val access = MutableStateFlow(AccessState())
     val dupState = MutableStateFlow<DupState>(DupState.Idle)
 
+    // Filer lastes først når Filer-fanen åpnes, deretter holdes de oppdatert som bildene.
+    private val filesRaw = MutableStateFlow<List<FileItem>>(emptyList())
+    private var filesLoaded = false
+    val filesLoading = MutableStateFlow(false)
+    val fileFilter = MutableStateFlow(FileFilter())
+    val files: StateFlow<FilesData> =
+        combine(filesRaw, fileFilter) { all, f ->
+            val q = f.query.trim().lowercase()
+            val matching = all.filter { q.isEmpty() || it.name.lowercase().contains(q) || it.dir.lowercase().contains(q) }
+            val counts = matching.groupingBy { it.category }.eachCount()
+            val shown = matching.filter { f.category == null || it.category == f.category }
+            val sorted = when (f.sort) {
+                FileSort.NEWEST -> shown.sortedByDescending { it.dateMs }
+                FileSort.LARGEST -> shown.sortedByDescending { it.size }
+                FileSort.NAME -> shown.sortedBy { it.name.lowercase() }
+            }
+            FilesData(sorted, counts, matching.size)
+        }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, FilesData())
+
     private var lastGeneration = Long.MIN_VALUE
     private var loadJob: Job? = null
     private var changeJob: Job? = null
@@ -110,6 +139,10 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
             lastGeneration = repo.generation()
             if (ms != null) msItems.value = ms.items
             loading.value = false
+
+            if (filesLoaded && acc.allFiles) {
+                filesRaw.value = try { repo.queryFiles() } catch (_: Exception) { filesRaw.value }
+            }
 
             if (acc.allFiles && includeHidden.value) {
                 var dirs = repo.cachedHiddenDirs()
@@ -213,6 +246,29 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
     fun cancelDuplicateScan() {
         dupJob?.cancel()
         dupState.value = DupState.Idle
+    }
+
+    // ---------- Filer ----------
+
+    fun loadFilesIfNeeded() { if (!filesLoaded) reloadFiles() }
+
+    fun reloadFiles() {
+        filesLoaded = true
+        viewModelScope.launch(Dispatchers.IO) {
+            filesLoading.value = true
+            filesRaw.value = try { repo.queryFiles() } catch (_: Exception) { emptyList() }
+            filesLoading.value = false
+        }
+    }
+
+    fun setFileCategory(c: FileCategory?) { fileFilter.value = fileFilter.value.copy(category = c) }
+    fun setFileQuery(q: String) { fileFilter.value = fileFilter.value.copy(query = q) }
+    fun setFileSort(s: FileSort) { fileFilter.value = fileFilter.value.copy(sort = s) }
+
+    fun prepareDeleteFiles(items: List<FileItem>): IntentSender? {
+        val sender = repo.trashRequestFiles(items)
+        if (sender == null) reloadFiles()
+        return sender
     }
 
     // ---------- Oppdateringer ----------

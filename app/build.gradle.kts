@@ -5,8 +5,8 @@ plugins {
 }
 
 // Versjon: oppdater begge ved hver release, og skriv i CHANGELOG.md
-val appVersionName = "0.3.0"
-val appVersionCode = 5
+val appVersionName = "0.4.0"
+val appVersionCode = 6
 
 android {
     namespace = "no.kilemann.mediavault"
@@ -84,4 +84,8 @@ dependencies {
 
     implementation("androidx.media3:media3-exoplayer:1.5.0")
     implementation("androidx.media3:media3-ui:1.5.0")
+
+    // Arkiver: TAR og 7z (ZIP bruker Javas innebygde støtte)
+    implementation("org.apache.commons:commons-compress:1.27.1")
+    implementation("org.tukaani:xz:1.10")
 }

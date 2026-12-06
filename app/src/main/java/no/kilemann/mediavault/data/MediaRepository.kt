@@ -105,6 +105,57 @@ class MediaRepository(private val context: Context) {
         return MediaStoreResult(items, paths)
     }
 
+    // ---------- Andre filer (dokumenter, lyd, arkiver, APK …) ----------
+
+    /**
+     * Alt i MediaStore som ikke er bilde/video. Andre appers dokumenter og nedlastinger
+     * er bare synlige med «Tilgang til alle filer».
+     */
+    fun queryFiles(): List<FileItem> {
+        val out = ArrayList<FileItem>(1024)
+        val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
+        val projection = arrayOf("_id", "_display_name", "relative_path", "date_modified", "_size", "mime_type", "_data")
+        val selection = "media_type NOT IN (1, 3) AND mime_type IS NOT NULL AND _size > 0"
+        resolver.query(collection, projection, selection, null, "date_modified DESC")?.use { c ->
+            val iId = c.getColumnIndexOrThrow("_id")
+            val iName = c.getColumnIndexOrThrow("_display_name")
+            val iRel = c.getColumnIndexOrThrow("relative_path")
+            val iMod = c.getColumnIndexOrThrow("date_modified")
+            val iSize = c.getColumnIndexOrThrow("_size")
+            val iMime = c.getColumnIndexOrThrow("mime_type")
+            val iData = c.getColumnIndexOrThrow("_data")
+            while (c.moveToNext()) {
+                val name = c.getString(iName) ?: continue
+                if (name.startsWith(".")) continue
+                val path = c.getString(iData) ?: continue
+                val mime = c.getString(iMime) ?: "application/octet-stream"
+                val kind = FileTypes.kind(name, mime)
+                val id = c.getLong(iId)
+                out += FileItem(
+                    key = "file:$id",
+                    uri = ContentUris.withAppendedId(collection, id),
+                    path = path,
+                    name = name,
+                    dir = c.getString(iRel) ?: "",
+                    dateMs = c.getLong(iMod) * 1000L,
+                    size = c.getLong(iSize),
+                    mime = mime,
+                    kind = kind,
+                    category = FileTypes.category(kind, name),
+                )
+            }
+        }
+        return out
+    }
+
+    /** Papirkurv via systemdialog; faller tilbake til permanent sletting hvis Android avviser URI-ene. */
+    fun trashRequestFiles(items: List<FileItem>): IntentSender? = try {
+        MediaStore.createTrashRequest(resolver, items.map { it.uri }, true).intentSender
+    } catch (_: Exception) {
+        items.forEach { File(it.path).delete() }
+        null
+    }
+
     // ---------- Skjulte mapper (.nomedia) ----------
 
     private val root: File get() = Environment.getExternalStorageDirectory()
