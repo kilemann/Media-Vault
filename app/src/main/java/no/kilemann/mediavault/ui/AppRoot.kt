@@ -26,6 +26,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.GridView
@@ -50,8 +53,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,6 +103,20 @@ fun AppRoot(vm: MediaViewModel) {
     var sortMenu by remember { mutableStateOf(false) }
     var columns by rememberSaveable { mutableIntStateOf(4) }
 
+    // ---- Flervalg i galleriet (hold inne for å starte) ----
+    val selection = remember { mutableStateMapOf<String, MediaItem>() }
+    val selecting = selection.isNotEmpty()
+    val toggle: (MediaItem) -> Unit = { m -> if (selection.remove(m.key) == null) selection[m.key] = m }
+    val toggleGroup: (List<MediaItem>) -> Unit = { group ->
+        if (group.all { selection.containsKey(it.key) }) group.forEach { selection.remove(it.key) }
+        else group.forEach { selection[it.key] = it }
+    }
+    // Fjern valg som ikke lenger finnes (etter sletting) eller er filtrert bort.
+    LaunchedEffect(gallery.items) {
+        val keys = gallery.items.mapTo(HashSet()) { it.key }
+        selection.keys.filter { it !in keys }.forEach { selection.remove(it) }
+    }
+
     // ---- Sletting: bekreft -> skjulte filer slettes, resten via systemets papirkurv-dialog ----
     var pendingDelete by remember { mutableStateOf<List<MediaItem>?>(null) }
     val trashLauncher = rememberLauncherForActivityResult(
@@ -118,7 +138,14 @@ fun AppRoot(vm: MediaViewModel) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            if (selecting && tab == Tab.GALLERY) SelectionBar(
+                count = selection.size,
+                bytes = selection.values.sumOf { it.size },
+                onClose = { selection.clear() },
+                onSelectAll = { gallery.items.forEach { selection[it.key] = it } },
+                onShare = { shareItems(context, selection.values.toList()) },
+                onDelete = { requestDelete(selection.values.toList()) },
+            ) else TopAppBar(
                 navigationIcon = {
                     IconButton(onClick = { showInfo = true }) { Icon(Icons.Filled.Info, "Info") }
                 },
@@ -159,7 +186,7 @@ fun AppRoot(vm: MediaViewModel) {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t,
-                        onClick = { tab = t },
+                        onClick = { tab = t; selection.clear() },
                         icon = {
                             Icon(
                                 when (t) {
@@ -185,12 +212,17 @@ fun AppRoot(vm: MediaViewModel) {
                     partialAccess = !access.full && access.partial,
                     onRequestFull = { permLauncher.launch(mediaPermissions) },
                     onOpen = { viewerIndex = it },
+                    selection = selection,
+                    onToggle = toggle,
+                    onToggleGroup = toggleGroup,
                 )
                 Tab.SOURCES -> SourcesScreen(vm = vm, onPicked = { tab = Tab.GALLERY })
                 Tab.CLEANUP -> CleanupScreen(vm = vm, onDelete = requestDelete)
             }
         }
     }
+
+    if (selecting && viewerIndex == null) BackHandler { selection.clear() }
 
     viewerIndex?.let { start ->
         BackHandler { viewerIndex = null }
@@ -221,6 +253,7 @@ fun AppRoot(vm: MediaViewModel) {
             confirmButton = {
                 TextButton(onClick = {
                     pendingDelete = null
+                    items.forEach { selection.remove(it.key) }
                     val sender = vm.prepareDelete(items)
                     if (sender != null) trashLauncher.launch(IntentSenderRequest.Builder(sender).build())
                     else vm.reload()
@@ -231,6 +264,32 @@ fun AppRoot(vm: MediaViewModel) {
     }
 
     if (showInfo) InfoDialog(vm = vm, onDismiss = { showInfo = false })
+}
+
+@Composable
+private fun SelectionBar(
+    count: Int,
+    bytes: Long,
+    onClose: () -> Unit,
+    onSelectAll: () -> Unit,
+    onShare: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    TopAppBar(
+        navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Avslutt valg") } },
+        title = {
+            Column {
+                Text("$count valgt", fontWeight = FontWeight.SemiBold)
+                Text(formatSize(bytes), fontSize = 11.sp, color = Color.Gray)
+            }
+        },
+        actions = {
+            IconButton(onClick = onSelectAll) { Icon(Icons.Filled.SelectAll, "Velg alle") }
+            IconButton(onClick = onShare) { Icon(Icons.Filled.Share, "Del") }
+            IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Slett") }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF2A2412)),
+    )
 }
 
 @Composable

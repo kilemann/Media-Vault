@@ -1,5 +1,6 @@
 package no.kilemann.mediavault.ui
 
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -117,14 +118,30 @@ fun MediaThumb(item: MediaItem, modifier: Modifier = Modifier, selected: Boolean
 
 // ---------- Deling ----------
 
-fun shareItem(context: Context, item: MediaItem) {
-    val uri: Uri = item.file?.let {
-        FileProvider.getUriForFile(context, context.packageName + ".files", it)
-    } ?: item.uri
-    val send = Intent(Intent.ACTION_SEND).apply {
-        type = item.mime
-        putExtra(Intent.EXTRA_STREAM, uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+private fun shareUri(context: Context, item: MediaItem): Uri =
+    item.file?.let { FileProvider.getUriForFile(context, context.packageName + ".files", it) } ?: item.uri
+
+fun shareItem(context: Context, item: MediaItem) = shareItems(context, listOf(item))
+
+/** Deler ett eller flere elementer. Flere går som ACTION_SEND_MULTIPLE med lesetilgang til alle. */
+fun shareItems(context: Context, items: List<MediaItem>) {
+    if (items.isEmpty()) return
+    val uris = items.map { shareUri(context, it) }
+    val type = when {
+        items.all { !it.isVideo } -> if (items.size == 1) items[0].mime else "image/*"
+        items.all { it.isVideo } -> if (items.size == 1) items[0].mime else "video/*"
+        else -> "*/*"
     }
-    context.startActivity(Intent.createChooser(send, null))
+    val send = if (uris.size == 1) {
+        Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
+    } else {
+        Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+    }
+    send.type = type
+    // ClipData sørger for at mottaker-appen får lesetilgang til alle URI-ene, ikke bare den første.
+    val clip = ClipData.newRawUri(null, uris[0])
+    uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
+    send.clipData = clip
+    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
 }

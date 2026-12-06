@@ -2,6 +2,15 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.2.0] – 2026-12-06
+
+### Nytt
+- Flervalg i galleriet: hold inne på et bilde for å starte, trykk for å merke flere
+- I valgmodus: velg alle, del alle på én gang eller slett alle (papirkurv)
+- Trykk på en månedsoverskrift i valgmodus for å merke/avmerke hele måneden
+- Tilbake-knappen avslutter valgmodus
+- «Del» også i Rydd-fanen
+
 ## [0.1.1] – 2026-12-06
 
 ### Nytt

@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,6 +55,7 @@ private enum class CleanTab(val label: String) { DUPLICATES("Duplikater"), LARGE
 
 @Composable
 fun CleanupScreen(vm: MediaViewModel, onDelete: (List<MediaItem>) -> Unit) {
+    val context = LocalContext.current
     val all by vm.allItems.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(CleanTab.DUPLICATES) }
     val selected = remember { mutableStateMapOf<String, MediaItem>() }
@@ -91,8 +93,10 @@ fun CleanupScreen(vm: MediaViewModel, onDelete: (List<MediaItem>) -> Unit) {
                         "${selected.size} valgt · ${formatSize(selected.values.sumOf { it.size })}",
                         Modifier.weight(1f),
                     )
-                    OutlinedButton(onClick = { selected.clear() }) { Text("Fjern valg") }
-                    Spacer(Modifier.width(8.dp))
+                    OutlinedButton(onClick = { selected.clear() }) { Text("Fjern") }
+                    Spacer(Modifier.width(6.dp))
+                    OutlinedButton(onClick = { shareItems(context, selected.values.toList()) }) { Text("Del") }
+                    Spacer(Modifier.width(6.dp))
                     Button(onClick = { onDelete(selected.values.toList()) }) { Text("Slett") }
                 }
             }
