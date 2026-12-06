@@ -97,6 +97,7 @@ fun AppRoot(vm: MediaViewModel) {
     ) { vm.reload() }
 
     var tab by rememberSaveable { mutableStateOf(Tab.GALLERY) }
+    var cameFromSources by rememberSaveable { mutableStateOf(false) }
     var viewerIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var showInfo by remember { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
@@ -134,6 +135,24 @@ fun AppRoot(vm: MediaViewModel) {
             },
         )
         return
+    }
+
+    // ---- Tilbake (knapp/sveip): ett steg om gangen. Appen lukkes bare fra hovedvisningen
+    //      (Galleri, uten søk, filter eller valg). Registreres før skjermene, så en skjerm med
+    //      egen BackHandler (f.eks. valg i Rydd) får forrang mens den er aktiv.
+    val filtered = filter.source != null || filter.dir != null
+    BackHandler(enabled = viewerIndex != null || selecting || searchOpen || filtered || tab != Tab.GALLERY) {
+        when {
+            viewerIndex != null -> viewerIndex = null
+            selecting -> selection.clear()
+            searchOpen -> { searchOpen = false; vm.setQuery("") }
+            filtered -> {
+                vm.showSource(null)
+                if (cameFromSources) tab = Tab.SOURCES
+                cameFromSources = false
+            }
+            else -> { tab = Tab.GALLERY; selection.clear() }
+        }
     }
 
     Scaffold(
@@ -186,7 +205,7 @@ fun AppRoot(vm: MediaViewModel) {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t,
-                        onClick = { tab = t; selection.clear() },
+                        onClick = { tab = t; selection.clear(); cameFromSources = false },
                         icon = {
                             Icon(
                                 when (t) {
@@ -216,16 +235,13 @@ fun AppRoot(vm: MediaViewModel) {
                     onToggle = toggle,
                     onToggleGroup = toggleGroup,
                 )
-                Tab.SOURCES -> SourcesScreen(vm = vm, onPicked = { tab = Tab.GALLERY })
+                Tab.SOURCES -> SourcesScreen(vm = vm, onPicked = { tab = Tab.GALLERY; cameFromSources = true })
                 Tab.CLEANUP -> CleanupScreen(vm = vm, onDelete = requestDelete)
             }
         }
     }
 
-    if (selecting && viewerIndex == null) BackHandler { selection.clear() }
-
     viewerIndex?.let { start ->
-        BackHandler { viewerIndex = null }
         ViewerScreen(
             items = gallery.items,
             startIndex = start,

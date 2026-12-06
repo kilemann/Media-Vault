@@ -2,6 +2,13 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.2.1] – 2026-12-06
+
+### Rettet
+- Tilbake-sveip/-knapp lukket appen fra Kilder, Rydd, søk og filtrert galleri. Nå går den ett steg tilbake om gangen:
+  visning → valg → søk → filter (tilbake til Kilder hvis du kom derfra) → Galleri. Appen lukkes bare fra hovedvisningen
+- I Rydd fjerner tilbake først valgene
+
 ## [0.2.0] – 2026-12-06
 
 ### Nytt

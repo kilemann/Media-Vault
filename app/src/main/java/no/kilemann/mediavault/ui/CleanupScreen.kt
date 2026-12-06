@@ -1,5 +1,6 @@
 package no.kilemann.mediavault.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -65,6 +66,9 @@ fun CleanupScreen(vm: MediaViewModel, onDelete: (List<MediaItem>) -> Unit) {
         val keys = all.mapTo(HashSet()) { it.key }
         selected.keys.filter { it !in keys }.forEach { selected.remove(it) }
     }
+
+    // Tilbake fjerner valgene først; uten valg går tilbake til Galleri (håndteres i AppRoot).
+    BackHandler(enabled = selected.isNotEmpty()) { selected.clear() }
 
     fun toggle(m: MediaItem) {
         if (selected.containsKey(m.key)) selected.remove(m.key) else selected[m.key] = m
