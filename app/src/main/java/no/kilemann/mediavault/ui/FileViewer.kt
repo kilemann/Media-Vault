@@ -43,6 +43,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Share
@@ -103,18 +104,28 @@ import no.kilemann.mediavault.data.OfficeText
 
 /** Fullskjermvisning av en fil inne i appen. */
 @Composable
-fun FileViewer(item: FileItem, onClose: () -> Unit, onDelete: (FileItem) -> Unit, onChanged: () -> Unit) {
+fun FileViewer(
+    item: FileItem,
+    onClose: () -> Unit,
+    onDelete: (FileItem) -> Unit,
+    onChanged: () -> Unit,
+    /** false = vist som høyre rute på nettbrett (uten fullskjerm-marger, med lukk-kryss). */
+    fullscreen: Boolean = true,
+) {
     val context = LocalContext.current
     Box(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
     ) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        Column(if (fullscreen) Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding() else Modifier.fillMaxSize()) {
             Row(
                 Modifier.fillMaxWidth().background(BarColor).skinBar().padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Tilbake") }
+                IconButton(onClick = onClose) {
+                    if (fullscreen) Icon(Icons.AutoMirrored.Filled.ArrowBack, "Tilbake")
+                    else Icon(Icons.Filled.Close, "Lukk")
+                }
                 Column(Modifier.weight(1f)) {
                     Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                     Text(

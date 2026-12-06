@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -55,6 +56,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -66,6 +70,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +81,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -116,7 +122,11 @@ fun AppRoot(vm: MediaViewModel) {
     var showInfo by remember { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
-    var columns by rememberSaveable { mutableIntStateOf(4) }
+    // Rutestørrelse i galleriet; antall per rad følger skjermbredden (telefon ≈ 4, nettbrett ≈ 8).
+    var cellIdx by rememberSaveable { mutableIntStateOf(1) }
+    val cellSize = GRID_SIZES[cellIdx.coerceIn(0, GRID_SIZES.lastIndex)]
+    // Bred skjerm (nettbrett, eller telefon liggende): sidemeny og filvisning side om side.
+    val wide = LocalConfiguration.current.screenWidthDp >= 840
 
     // ---- Flervalg i galleriet (hold inne for å starte) ----
     val selection = remember { mutableStateMapOf<String, MediaItem>() }
@@ -212,8 +222,8 @@ fun AppRoot(vm: MediaViewModel) {
                                 }
                             }
                         }
-                        IconButton(onClick = { columns = if (columns >= 6) 3 else columns + 1 }) {
-                            Icon(Icons.Filled.GridView, "Rutenett ($columns)")
+                        IconButton(onClick = { cellIdx = (cellIdx + 1) % GRID_SIZES.size }) {
+                            Icon(Icons.Filled.GridView, "Rutestørrelse")
                         }
                     }
                 },
@@ -222,22 +232,13 @@ fun AppRoot(vm: MediaViewModel) {
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = skinBarColor(), modifier = Modifier.skinBar()) {
+            if (!wide) NavigationBar(containerColor = skinBarColor(), modifier = Modifier.skinBar()) {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t,
                         onClick = { tab = t; selection.clear(); cameFromSources = false },
                         icon = {
-                            Icon(
-                                when (t) {
-                                    Tab.GALLERY -> Icons.Filled.PhotoLibrary
-                                    Tab.SOURCES -> Icons.Filled.FolderSpecial
-                                    Tab.FILES -> Icons.Filled.Folder
-                                    Tab.CLEANUP -> Icons.Filled.CleaningServices
-                                    Tab.STATS -> Icons.Filled.Insights
-                                },
-                                null,
-                            )
+                            Icon(tabIcon(t), null)
                         },
                         label = { Text(t.label) },
                     )
@@ -245,24 +246,59 @@ fun AppRoot(vm: MediaViewModel) {
             }
         },
     ) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize()) {
+        Row(Modifier.padding(pad).fillMaxSize()) {
+            if (wide) NavigationRail(containerColor = skinBarColor(), modifier = Modifier.skinBar()) {
+                Tab.entries.forEach { t ->
+                    NavigationRailItem(
+                        selected = tab == t,
+                        onClick = { tab = t; selection.clear(); cameFromSources = false },
+                        icon = { Icon(tabIcon(t), null) },
+                        label = { Text(t.label) },
+                    )
+                }
+            }
+          Box(Modifier.weight(1f).fillMaxHeight()) {
             when (tab) {
                 Tab.GALLERY -> GalleryScreen(
                     vm = vm,
                     searchOpen = searchOpen,
-                    columns = columns,
+                    cellSize = cellSize,
                     partialAccess = !access.full && access.partial,
                     onRequestFull = { permLauncher.launch(mediaPermissions) },
                     onOpen = { viewerIndex = it },
                     selection = selection,
                     onToggle = toggle,
                     onToggleGroup = toggleGroup,
+                    onSet = { m, on -> if (on) selection[m.key] = m else selection.remove(m.key) },
                 )
                 Tab.SOURCES -> SourcesScreen(vm = vm, onPicked = { tab = Tab.GALLERY; cameFromSources = true })
-                Tab.FILES -> FilesScreen(vm = vm, onOpen = { openFile = it }, onDelete = { pendingFileDelete = it })
+                Tab.FILES -> {
+                    val f = openFile
+                    if (wide && f != null) {
+                        // Nettbrett: lista til venstre, fila til høyre
+                        Row(Modifier.fillMaxSize()) {
+                            Box(Modifier.weight(0.42f).fillMaxHeight()) {
+                                FilesScreen(vm = vm, onOpen = { openFile = it }, onDelete = { pendingFileDelete = it })
+                            }
+                            VerticalDivider()
+                            Box(Modifier.weight(0.58f).fillMaxHeight()) {
+                                key(f.key) {
+                                    FileViewer(
+                                        item = f, onClose = { openFile = null },
+                                        onDelete = { pendingFileDelete = listOf(it) },
+                                        onChanged = { vm.reloadFiles() }, fullscreen = false,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        FilesScreen(vm = vm, onOpen = { openFile = it }, onDelete = { pendingFileDelete = it })
+                    }
+                }
                 Tab.CLEANUP -> CleanupScreen(vm = vm, onDelete = requestDelete)
                 Tab.STATS -> StatsScreen(vm = vm)
             }
+          }
         }
     }
 
@@ -275,7 +311,7 @@ fun AppRoot(vm: MediaViewModel) {
         )
     }
 
-    openFile?.let { f ->
+    openFile?.takeIf { !(wide && tab == Tab.FILES) }?.let { f ->
         FileViewer(
             item = f,
             onClose = { openFile = null },
@@ -549,4 +585,15 @@ private fun SkinPicker(vm: MediaViewModel) {
             }
         }
     }
+}
+
+/** Rutestørrelser i galleriet (minste bredde per rute). */
+private val GRID_SIZES = listOf(72.dp, 96.dp, 128.dp, 176.dp)
+
+private fun tabIcon(t: Tab) = when (t) {
+    Tab.GALLERY -> Icons.Filled.PhotoLibrary
+    Tab.SOURCES -> Icons.Filled.FolderSpecial
+    Tab.FILES -> Icons.Filled.Folder
+    Tab.CLEANUP -> Icons.Filled.CleaningServices
+    Tab.STATS -> Icons.Filled.Insights
 }

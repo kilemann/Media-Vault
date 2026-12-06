@@ -2,6 +2,18 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.10.0] – 2026-12-06
+
+### Nytt
+- Merk flere ved å dra: hold inne på et bilde og dra over de andre. Ruller automatisk mot topp/bunn,
+  og drar du tilbake, får bildene sin gamle tilstand. Starter du på et merket bilde, fjernes merkingen i stedet
+- Nettbrett og bred skjerm (fra 840 dp, også telefon liggende):
+  - Menyen flyttes til en skinne på venstre side
+  - Filer: lista til venstre og fila til høyre, side om side
+  - Nerd: statistikkortene i flere kolonner
+- Galleriet tilpasser antall bilder per rad til skjermbredden; rutenett-knappen bytter rutestørrelse
+- Skjermbilder i Rydd tilpasser seg også skjermbredden
+
 ## [0.9.0] – 2026-12-06
 
 ### Nytt

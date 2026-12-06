@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -60,11 +62,14 @@ fun StatsScreen(vm: MediaViewModel) {
     }
     val s = stats ?: return Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
 
-    LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    // Ett kort i bredden på telefon, flere kolonner på nettbrett.
+    LazyVerticalStaggeredGrid(
+        columns = StaggeredGridCells.Adaptive(360.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+        verticalItemSpacing = 12.dp,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp),
     ) {
-        item { Spacer(Modifier.height(4.dp)) }
         item { Overview(s) }
         if (s.storageTotal > 0) item { Storage(s) }
         item { Records(s) }
@@ -76,7 +81,6 @@ fun StatsScreen(vm: MediaViewModel) {
         if (s.years.isNotEmpty()) item { RowsCard("Bilder og video per år", s.years, sortByCount = false) }
         item { BarsCard("Ukedag", listOf("Man", "Tir", "Ons", "Tor", "Fre", "Lør", "Søn"), s.weekdays) }
         item { BarsCard("Klokkeslett", (0..23).map { if (it % 3 == 0) "%02d".format(it) else "" }, s.hours) }
-        item { Spacer(Modifier.height(12.dp)) }
     }
 }
 

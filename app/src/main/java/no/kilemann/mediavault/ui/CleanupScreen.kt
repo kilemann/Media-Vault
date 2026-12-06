@@ -255,7 +255,7 @@ private fun ScreenshotsTab(all: List<MediaItem>, selected: MutableMap<String, Me
             "Eldste først",
             fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(start = 10.dp, bottom = 4.dp),
         )
-        LazyVerticalGrid(columns = GridCells.Fixed(4), modifier = Modifier.fillMaxSize()) {
+        LazyVerticalGrid(columns = GridCells.Adaptive(96.dp), modifier = Modifier.fillMaxSize()) {
             items(shots, key = { it.key }) { m ->
                 MediaThumb(m, Modifier.clickable { toggle(m) }, selected = selected.containsKey(m.key))
             }

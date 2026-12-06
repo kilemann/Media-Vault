@@ -4,7 +4,6 @@ package no.kilemann.mediavault.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +30,23 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,13 +63,15 @@ import no.kilemann.mediavault.data.TypeFilter
 fun GalleryScreen(
     vm: MediaViewModel,
     searchOpen: Boolean,
-    columns: Int,
+    cellSize: Dp,
     partialAccess: Boolean,
     onRequestFull: () -> Unit,
     onOpen: (Int) -> Unit,
     selection: Map<String, MediaItem>,
     onToggle: (MediaItem) -> Unit,
     onToggleGroup: (List<MediaItem>) -> Unit,
+    /** Sett ett element merket/umerket (brukes når du drar over flere). */
+    onSet: (MediaItem, Boolean) -> Unit,
 ) {
     val selecting = selection.isNotEmpty()
     val gallery by vm.gallery.collectAsStateWithLifecycle()
@@ -62,6 +79,46 @@ fun GalleryScreen(
     val loading by vm.loading.collectAsStateWithLifecycle()
     val scanning by vm.hiddenScanning.collectAsStateWithLifecycle()
     val gridState = rememberLazyGridState()
+
+    // ---- Merk flere ved å dra: hold inne på et bilde og dra over de andre ----
+    val haptics = LocalHapticFeedback.current
+    val entriesNow by rememberUpdatedState(gallery.entries)
+    val selectionNow by rememberUpdatedState(selection)
+    var dragStart by remember { mutableIntStateOf(-1) }
+    var dragLast by remember { mutableIntStateOf(-1) }
+    var dragSelect by remember { mutableStateOf(true) }
+    var baseline by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var autoScroll by remember { mutableFloatStateOf(0f) }
+    var lastPos by remember { mutableStateOf(Offset.Zero) }
+
+    fun indexAt(pos: Offset): Int? = gridState.layoutInfo.visibleItemsInfo.firstOrNull {
+        pos.x >= it.offset.x && pos.x < it.offset.x + it.size.width &&
+            pos.y >= it.offset.y && pos.y < it.offset.y + it.size.height
+    }?.index
+
+    fun cells(from: Int, to: Int): List<MediaItem> {
+        if (from < 0 || to < 0) return emptyList()
+        return (minOf(from, to)..maxOf(from, to)).mapNotNull { (entriesNow.getOrNull(it) as? GridEntry.Cell)?.item }
+    }
+
+    /** Merk alt fra startpunktet til [to]; det som faller utenfor igjen, får tilbake sin gamle tilstand. */
+    fun dragTo(to: Int) {
+        if (dragStart < 0 || to == dragLast) return
+        val now = cells(dragStart, to)
+        val nowKeys = now.mapTo(HashSet()) { it.key }
+        cells(dragStart, dragLast).filter { it.key !in nowKeys }.forEach { onSet(it, it.key in baseline) }
+        now.forEach { onSet(it, dragSelect) }
+        dragLast = to
+    }
+
+    LaunchedEffect(autoScroll) {
+        // Ruller automatisk når du drar mot topp eller bunn
+        while (autoScroll != 0f && isActive) {
+            gridState.scrollBy(autoScroll)
+            indexAt(lastPos)?.let { dragTo(it) }
+            delay(16)
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         if (partialAccess) {
@@ -115,9 +172,39 @@ fun GalleryScreen(
                 else Text("Ingen bilder her", Modifier.align(Alignment.Center), color = Color.Gray)
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(columns),
+                    columns = GridCells.Adaptive(cellSize),
                     state = gridState,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().pointerInput(Unit) {
+                        val edge = 72.dp.toPx()
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { pos ->
+                                val idx = indexAt(pos) ?: return@detectDragGesturesAfterLongPress
+                                val cell = entriesNow.getOrNull(idx) as? GridEntry.Cell ?: return@detectDragGesturesAfterLongPress
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                baseline = selectionNow.keys.toSet()
+                                dragSelect = cell.item.key !in baseline
+                                dragStart = idx
+                                dragLast = -1
+                                lastPos = pos
+                                dragTo(idx)
+                            },
+                            onDrag = { change, _ ->
+                                if (dragStart < 0) return@detectDragGesturesAfterLongPress
+                                change.consume()
+                                lastPos = change.position
+                                indexAt(change.position)?.let { dragTo(it) }
+                                val y = change.position.y
+                                val h = size.height
+                                autoScroll = when {
+                                    y < edge -> -(edge - y) / edge * 30f
+                                    y > h - edge -> (y - (h - edge)) / edge * 30f
+                                    else -> 0f
+                                }
+                            },
+                            onDragEnd = { dragStart = -1; autoScroll = 0f },
+                            onDragCancel = { dragStart = -1; autoScroll = 0f },
+                        )
+                    },
                 ) {
                     items(
                         items = gallery.entries,
@@ -142,10 +229,8 @@ fun GalleryScreen(
                             }
                             is GridEntry.Cell -> MediaThumb(
                                 e.item,
-                                Modifier.combinedClickable(
-                                    onClick = { if (selecting) onToggle(e.item) else onOpen(e.index) },
-                                    onLongClick = { onToggle(e.item) },
-                                ),
+                                // Langt trykk og dra håndteres av rutenettet over
+                                Modifier.clickable { if (selecting) onToggle(e.item) else onOpen(e.index) },
                                 selected = if (selecting) selection.containsKey(e.item.key) else null,
                             )
                         }

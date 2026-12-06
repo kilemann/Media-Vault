@@ -26,10 +26,11 @@ val USER_GUIDE = """
 ## Galleri
 - Alle bilder og videoer, nyeste først og gruppert per måned
 - Trykk på et bilde for å åpne det. Sveip sideveis for neste, klyp eller dobbelttrykk for å zoome
-- Filtrer på Bilder/Video, søk med forstørrelsesglasset, sorter med pila, og endre antall ruter per rad med rutenett-knappen
+- Filtrer på Bilder/Video, søk med forstørrelsesglasset, sorter med pila, og endre rutestørrelsen med rutenett-knappen (antall per rad følger skjermbredden)
 
 ## Merke flere
 - Hold inne på et bilde for å starte valg, trykk for å merke flere
+- Eller hold inne og dra over bildene for å merke mange på én gang. Dra mot toppen eller bunnen for å rulle
 - Trykk på en månedsoverskrift for å merke hele måneden
 - Øverst: velg alle, del eller slett. Slettede bilder går til papirkurven i 30 dager
 
@@ -53,6 +54,11 @@ val USER_GUIDE = """
 
 ## Nerd
 - Statistikk: antall, formater, lagring, rekorder og når du tar bilder
+
+## Nettbrett
+- Menyen ligger på venstre side når skjermen er bred
+- I Filer vises lista til venstre og fila til høyre. Krysset lukker fila
+- Statistikken vises i flere kolonner
 
 ## Tilbake
 - Tilbake-sveip går ett steg om gangen. Appen lukkes bare fra galleriet uten søk, filter eller valg
