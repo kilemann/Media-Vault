@@ -2,6 +2,12 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.7.1] – 2026-12-06
+
+### Endret
+- Logoen har ikke lenger regnbuefarger: bladene i blenderen er nå nyanser av blått mot gullringen
+  (app-ikon, nedlastingsside og favicon)
+
 ## [0.7.0] – 2026-12-06
 
 ### Nytt
