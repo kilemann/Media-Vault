@@ -58,6 +58,14 @@ val USER_GUIDE = """
 ## Innstillinger under (i)
 - Skjulte mapper (.nomedia), Utseende (fem skins) og Se etter oppdateringer
 
+## Dine filer er trygge
+- Appen leser bare, helt til du selv trykker på en knapp som endrer noe
+- Slett: du bekrefter alltid først. Bilder og filer går til papirkurven (30 dager), og Android spør i tillegg med sin egen dialog
+- Permanent sletting skjer bare etter en egen dialog som sier PERMANENT (skjulte mapper har ingen papirkurv)
+- «Pakk ut hit» lager en ny mappe og rører ikke arkivet eller andre filer
+- Ingenting slettes, flyttes, endres navn på eller lastes opp automatisk
+- Hvert bygg sjekker koden: alle steder som kan skrive eller slette er på en godkjent liste, ellers stopper bygget
+
 ## Batteri
 - Appen jobber bare når den er åpen. Ingen bakgrunnstjenester
 """.trimIndent()

@@ -283,10 +283,19 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
     fun setFileSort(s: FileSort) { fileFilter.value = fileFilter.value.copy(sort = s) }
     fun setDownloads(on: Boolean) { fileFilter.value = fileFilter.value.copy(downloads = on, category = null) }
 
+    /** Filer der papirkurv ikke var mulig. Brukeren må bekrefte permanent sletting (egen dialog). */
+    val needsPermanentDelete = MutableStateFlow<List<FileItem>?>(null)
+
     fun prepareDeleteFiles(items: List<FileItem>): IntentSender? {
         val sender = repo.trashRequestFiles(items)
-        if (sender == null) reloadFiles()
+        if (sender == null) needsPermanentDelete.value = items
         return sender
+    }
+
+    fun confirmPermanentDelete(items: List<FileItem>) {
+        needsPermanentDelete.value = null
+        repo.deleteFilesPermanently(items)
+        reloadFiles()
     }
 
     // ---------- Oppdateringer ----------

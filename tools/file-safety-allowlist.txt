@@ -1,0 +1,11 @@
+# Godkjente steder der Media Vault kan slette, endre eller skrive filer.
+# Format: fil|kall|antall|når det skjer (brukerhandling)
+# tools/check-file-safety.sh stopper bygget hvis koden avviker fra denne lista.
+# Endres lista, skal det stå i CHANGELOG.md hvorfor.
+
+data/MediaRepository.kt|createTrashRequest|2|Sletting av bilder/video/filer: du har trykket Slett og bekreftet i appens dialog. Android viser i tillegg sin egen systemdialog før noe flyttes til papirkurven (kan angres i 30 dager)
+data/MediaRepository.kt|.delete(|2|(1) Bilder/video fra skjulte mapper (har ingen papirkurv): kun etter at du har bekreftet dialogen som sier PERMANENT. (2) Filer der Android nekter papirkurv: kun etter egen dialog «Slett permanent»
+data/ArchiveReader.kt|mkdirs(|3|«Pakk ut hit» i arkivvisning: lager en NY mappe ved siden av arkivet (nytt navn hvis den finnes). Arkivet og andre filer røres ikke
+data/ArchiveReader.kt|outputStream(|1|«Pakk ut hit»: skriver de utpakkede filene inn i den nye mappa (aldri utenfor den – sjekk mot «zip slip»)
+data/Updater.kt|outputStream(|1|«Last ned og installer» oppdatering: lagrer APK i appens egen private cache (ikke dine filer)
+data/Updater.kt|openWrite|1|«Last ned og installer»: gir APK-en til Androids installasjonsprogram. Gjelder bare Media Vault selv

@@ -2,6 +2,20 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.8.1] – 2026-12-06
+
+### Rettet
+- Filer-fanen: hvis Android nektet papirkurv, ble filen slettet permanent uten ny bekreftelse.
+  Nå slettes ingenting før du har bekreftet en egen dialog «Slett permanent»
+
+### Nytt
+- Filsikkerhetssjekk i hvert bygg (tools/check-file-safety.sh): alle steder i koden som kan slette,
+  endre eller skrive filer må stå på en godkjent liste med beskrivelse, ellers stopper bygget
+- «Dine filer er trygge» i bruksanvisningen
+
+### Endret
+- Fjernet batteriteksten under knappene i (i) – den står i bruksanvisningen
+
 ## [0.8.0] – 2026-12-06
 
 ### Nytt

@@ -301,6 +301,23 @@ fun AppRoot(vm: MediaViewModel) {
         )
     }
 
+    val permanent by vm.needsPermanentDelete.collectAsStateWithLifecycle()
+    permanent?.let { items ->
+        AlertDialog(
+            onDismissRequest = { vm.needsPermanentDelete.value = null },
+            title = { Text("Papirkurv er ikke mulig") },
+            text = {
+                Text(
+                    "Android godtok ikke å flytte ${items.size} ${if (items.size == 1) "fil" else "filer"} til papirkurven. " +
+                        "Vil du slette ${if (items.size == 1) "den" else "dem"} PERMANENT? Dette kan ikke angres.",
+                    color = MaterialTheme.colorScheme.error,
+                )
+            },
+            confirmButton = { TextButton(onClick = { vm.confirmPermanentDelete(items) }) { Text("Slett permanent") } },
+            dismissButton = { TextButton(onClick = { vm.needsPermanentDelete.value = null }) { Text("Avbryt") } },
+        )
+    }
+
     pendingDelete?.let { items ->
         val hidden = items.count { it.file != null }
         val normal = items.size - hidden
@@ -446,12 +463,6 @@ private fun InfoDialog(vm: MediaViewModel, onDismiss: () -> Unit) {
                     OutlinedButton(onClick = { doc = 1 }, modifier = Modifier.weight(1f)) { Text("Bruksanvisning") }
                     OutlinedButton(onClick = { doc = 2 }, modifier = Modifier.weight(1f)) { Text("Endringslogg") }
                 }
-                HorizontalDivider()
-                Text(
-                    "Batteri: appen jobber bare mens den er åpen. Miniatyrer hentes fra systemets cache, " +
-                        "og den store mappeskanningen kjøres kun første gang eller når du ber om det.",
-                    fontSize = 12.sp, color = Color.Gray,
-                )
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Lukk") } },

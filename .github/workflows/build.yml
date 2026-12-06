@@ -36,6 +36,9 @@ jobs:
             echo "::error::package.json ($P) og build.gradle.kts ($V) har ulik versjon"; exit 1
           fi
 
+      - name: Filsikkerhetssjekk (ingen ukjent sletting/skriving av filer)
+        run: bash tools/check-file-safety.sh
+
       - name: Legg inn signeringsnøkkel (hvis secret finnes)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

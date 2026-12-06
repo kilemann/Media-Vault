@@ -163,13 +163,18 @@ class MediaRepository(private val context: Context) {
         return out
     }
 
-    /** Papirkurv via systemdialog; faller tilbake til permanent sletting hvis Android avviser URI-ene. */
+    /**
+     * Papirkurv via Androids egen systemdialog. Returnerer null hvis Android avviser URI-ene –
+     * da slettes INGENTING her; brukeren må eventuelt bekrefte permanent sletting separat.
+     */
     fun trashRequestFiles(items: List<FileItem>): IntentSender? = try {
         MediaStore.createTrashRequest(resolver, items.map { it.uri }, true).intentSender
     } catch (_: Exception) {
-        items.forEach { File(it.path).delete() }
         null
     }
+
+    /** Permanent sletting. Kalles KUN etter at brukeren har bekreftet «Slett permanent». */
+    fun deleteFilesPermanently(items: List<FileItem>): Int = items.count { File(it.path).delete() }
 
     // ---------- Skjulte mapper (.nomedia) ----------
 
