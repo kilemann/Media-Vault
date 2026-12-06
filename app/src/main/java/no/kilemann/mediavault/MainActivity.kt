@@ -43,6 +43,8 @@ class MainActivity : ComponentActivity() {
             MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL), true, observer,
         )
         vm.onResume()
+        vm.resetUpdate()
+        vm.autoCheckForUpdate(BuildConfig.VERSION_NAME)
     }
 
     override fun onPause() {

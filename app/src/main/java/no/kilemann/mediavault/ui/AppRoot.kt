@@ -36,6 +36,9 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -75,6 +78,7 @@ import no.kilemann.mediavault.BuildConfig
 import no.kilemann.mediavault.data.MediaItem
 import no.kilemann.mediavault.data.MediaViewModel
 import no.kilemann.mediavault.data.SortOrder
+import no.kilemann.mediavault.data.UpdateState
 
 private enum class Tab(val label: String) { GALLERY("Galleri"), SOURCES("Kilder"), CLEANUP("Rydd") }
 
@@ -91,6 +95,8 @@ fun AppRoot(vm: MediaViewModel) {
     val access by vm.access.collectAsStateWithLifecycle()
     val gallery by vm.gallery.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
+    val updateState by vm.updateState.collectAsStateWithLifecycle()
+    val updateAvailable = updateState is UpdateState.Available
 
     val permLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -166,7 +172,9 @@ fun AppRoot(vm: MediaViewModel) {
                 onDelete = { requestDelete(selection.values.toList()) },
             ) else TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = { showInfo = true }) { Icon(Icons.Filled.Info, "Info") }
+                    IconButton(onClick = { showInfo = true }) {
+                        BadgedBox(badge = { if (updateAvailable) Badge() }) { Icon(Icons.Filled.Info, "Info") }
+                    }
                 },
                 title = {
                     Column {
@@ -382,6 +390,8 @@ private fun InfoDialog(vm: MediaViewModel, onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(if (scanning) "Skanner …" else "Skann skjulte mapper på nytt") }
                 HorizontalDivider()
+                UpdateSection(vm)
+                HorizontalDivider()
                 Text(
                     "Batteri: appen jobber bare mens den er åpen. Miniatyrer hentes fra systemets cache, " +
                         "og den store mappeskanningen kjøres kun første gang eller når du ber om det.",
@@ -392,4 +402,57 @@ private fun InfoDialog(vm: MediaViewModel, onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onDismiss) { Text("Lukk") } },
         modifier = Modifier.background(Color.Transparent),
     )
+}
+
+@Composable
+private fun UpdateSection(vm: MediaViewModel) {
+    val context = LocalContext.current
+    val state by vm.updateState.collectAsStateWithLifecycle()
+    val current = BuildConfig.VERSION_NAME
+
+    Text("Oppdateringer", fontWeight = FontWeight.SemiBold)
+    when (val s = state) {
+        is UpdateState.Idle, is UpdateState.UpToDate, is UpdateState.Error, is UpdateState.Checking -> {
+            when (s) {
+                is UpdateState.UpToDate -> Text("Du har nyeste versjon (v$current).", fontSize = 13.sp)
+                is UpdateState.Error -> Text(s.message, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
+                else -> Text("Du har v$current.", fontSize = 13.sp, color = Color.Gray)
+            }
+            OutlinedButton(
+                onClick = { vm.checkForUpdate(current) },
+                enabled = s !is UpdateState.Checking,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(if (s is UpdateState.Checking) "Sjekker …" else "Se etter oppdateringer") }
+        }
+        is UpdateState.Available -> {
+            Text("Ny versjon: v${s.info.version} (du har v$current)", color = Gold, fontWeight = FontWeight.SemiBold)
+            if (s.info.notes.isNotBlank()) {
+                Text(s.info.notes.take(600), fontSize = 12.sp, color = Color.Gray)
+            }
+            Button(
+                onClick = {
+                    if (vm.canInstallUpdates()) vm.downloadAndInstall(s.info)
+                    else context.startActivity(
+                        Intent(
+                            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            Uri.parse("package:${context.packageName}"),
+                        )
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(if (vm.canInstallUpdates()) "Last ned og installer (${formatSize(s.info.size)})" else "Gi lov til å installere først") }
+            if (!vm.canInstallUpdates()) Text(
+                "Første gang må du tillate at Media Vault installerer apper. Kom tilbake hit etterpå.",
+                fontSize = 12.sp, color = Color.Gray,
+            )
+        }
+        is UpdateState.Downloading -> {
+            Text("Laster ned v${s.info.version} …", fontSize = 13.sp)
+            LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth())
+        }
+        is UpdateState.Installing -> {
+            Text("Installerer v${s.info.version}. Bekreft i dialogen fra Android hvis den dukker opp.", fontSize = 13.sp)
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+    }
 }

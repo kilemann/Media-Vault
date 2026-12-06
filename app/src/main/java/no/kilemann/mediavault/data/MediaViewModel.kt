@@ -62,6 +62,9 @@ sealed interface DupState {
 class MediaViewModel(app: Application) : AndroidViewModel(app) {
 
     val repo = MediaRepository(app)
+    private val updater = Updater(app)
+    val updateState = MutableStateFlow<UpdateState>(UpdateState.Idle)
+    private var updateJob: Job? = null
 
     private val msItems = MutableStateFlow<List<MediaItem>>(emptyList())
     private val hiddenItems = MutableStateFlow<List<MediaItem>>(emptyList())
@@ -210,6 +213,54 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
     fun cancelDuplicateScan() {
         dupJob?.cancel()
         dupState.value = DupState.Idle
+    }
+
+    // ---------- Oppdateringer ----------
+
+    /** Stille sjekk høyst én gang i døgnet når appen åpnes. Feil vises ikke. */
+    fun autoCheckForUpdate(currentVersion: String) {
+        if (System.currentTimeMillis() - updater.lastCheckMs < 24L * 3600 * 1000) return
+        checkForUpdate(currentVersion, silent = true)
+    }
+
+    fun checkForUpdate(currentVersion: String, silent: Boolean = false) {
+        if (updateJob?.isActive == true) return
+        if (!silent) updateState.value = UpdateState.Checking
+        updateJob = viewModelScope.launch(Dispatchers.IO) {
+            updateState.value = try {
+                val info = updater.fetchLatest()
+                updater.lastCheckMs = System.currentTimeMillis()
+                if (updater.isNewer(info.version, currentVersion)) UpdateState.Available(info)
+                else if (silent) UpdateState.Idle else UpdateState.UpToDate
+            } catch (e: Exception) {
+                if (silent) UpdateState.Idle else UpdateState.Error(e.message ?: "Fikk ikke kontakt med GitHub")
+            }
+        }
+    }
+
+    fun canInstallUpdates(): Boolean = updater.canInstall()
+
+    fun downloadAndInstall(info: ReleaseInfo) {
+        if (updateJob?.isActive == true) return
+        updateState.value = UpdateState.Downloading(info, 0f)
+        updateJob = viewModelScope.launch(Dispatchers.IO) {
+            try {
+                var last = 0f
+                val apk = updater.download(info) { p ->
+                    if (p - last >= 0.02f || p >= 1f) { last = p; updateState.value = UpdateState.Downloading(info, p) }
+                }
+                updateState.value = UpdateState.Installing(info)
+                updater.install(apk)
+            } catch (e: Exception) {
+                updateState.value = UpdateState.Error(e.message ?: "Oppdateringen feilet")
+            }
+        }
+    }
+
+    /** Etter avbrutt installasjon: vis «ny versjon» igjen. */
+    fun resetUpdate() {
+        val s = updateState.value
+        if (s is UpdateState.Installing) updateState.value = UpdateState.Available(s.info)
     }
 
     // ---------- Sletting ----------

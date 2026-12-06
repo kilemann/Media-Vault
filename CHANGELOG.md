@@ -2,6 +2,18 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.3.0] – 2026-12-06
+
+### Nytt
+- «Se etter oppdateringer» i info-vinduet (i): henter siste versjon fra GitHub, viser hva som er nytt,
+  og laster ned og installerer med ett trykk
+- Stille sjekk høyst én gang i døgnet når appen åpnes; (i)-knappen får en prikk når ny versjon finnes
+- Første gang må Android få lov til å installere apper fra Media Vault (knappen leder dit)
+- Ber Android om oppdatering uten ekstra bekreftelse der det er tillatt; ellers vises vanlig bekreftelse
+
+### Tillatelser
+- INTERNET, REQUEST_INSTALL_PACKAGES, UPDATE_PACKAGES_WITHOUT_USER_ACTION (kun for oppdatering)
+
 ## [0.2.1] – 2026-12-06
 
 ### Rettet

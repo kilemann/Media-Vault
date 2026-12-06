@@ -1,6 +1,6 @@
 {
   "name": "media-vault",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "Media Vault – Android-app for alle bilder og videoer på telefonen. Versjonen her må være lik appVersionName i app/build.gradle.kts."
 }
