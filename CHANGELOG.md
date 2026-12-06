@@ -2,6 +2,12 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.8.0] – 2026-12-06
+
+### Nytt
+- «Bruksanvisning» og «Endringslogg» under (i), rett under «Se etter oppdateringer»
+- Endringsloggen hentes fra CHANGELOG.md ved bygging, så den alltid stemmer med versjonen
+
 ## [0.7.1] – 2026-12-06
 
 ### Endret

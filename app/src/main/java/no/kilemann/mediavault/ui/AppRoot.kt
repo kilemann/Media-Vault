@@ -388,6 +388,12 @@ private fun InfoDialog(vm: MediaViewModel, onDismiss: () -> Unit) {
     val all by vm.allItems.collectAsStateWithLifecycle()
     val includeHidden by vm.includeHidden.collectAsStateWithLifecycle()
     val scanning by vm.hiddenScanning.collectAsStateWithLifecycle()
+    var doc by remember { mutableIntStateOf(0) } // 0 = ingen, 1 = bruksanvisning, 2 = endringslogg
+    val changelog = rememberChangelog()
+    when (doc) {
+        1 -> DocDialog("Bruksanvisning", USER_GUIDE) { doc = 0 }
+        2 -> DocDialog("Endringslogg", changelog) { doc = 0 }
+    }
 
     val images = all.count { !it.isVideo }
     val videos = all.size - images
@@ -436,6 +442,10 @@ private fun InfoDialog(vm: MediaViewModel, onDismiss: () -> Unit) {
                 SkinPicker(vm)
                 HorizontalDivider()
                 UpdateSection(vm)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { doc = 1 }, modifier = Modifier.weight(1f)) { Text("Bruksanvisning") }
+                    OutlinedButton(onClick = { doc = 2 }, modifier = Modifier.weight(1f)) { Text("Endringslogg") }
+                }
                 HorizontalDivider()
                 Text(
                     "Batteri: appen jobber bare mens den er åpen. Miniatyrer hentes fra systemets cache, " +

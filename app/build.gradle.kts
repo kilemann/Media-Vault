@@ -5,8 +5,8 @@ plugins {
 }
 
 // Versjon: oppdater begge ved hver release, og skriv i CHANGELOG.md
-val appVersionName = "0.7.1"
-val appVersionCode = 10
+val appVersionName = "0.8.0"
+val appVersionCode = 11
 
 android {
     namespace = "no.kilemann.mediavault"
@@ -66,6 +66,15 @@ android {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
 }
+
+// Kopier CHANGELOG.md inn i appen (vises under (i) → Endringslogg)
+val changelogDir = layout.buildDirectory.dir("generated/changelog")
+val copyChangelog = tasks.register<Copy>("copyChangelog") {
+    from(rootProject.file("CHANGELOG.md"))
+    into(changelogDir)
+}
+android.sourceSets["main"].assets.srcDir(changelogDir)
+tasks.named("preBuild") { dependsOn(copyChangelog) }
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
