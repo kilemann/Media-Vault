@@ -122,16 +122,16 @@ private fun Storage(s: Stats) = StatCard("Lagring") {
     val media = s.imageBytes + s.videoBytes
     val files = s.fileBytes
     val t = s.storageTotal.toFloat()
-    Row(Modifier.fillMaxWidth().height(16.dp).background(Color(0xFF2A323B), RoundedCornerShape(4.dp))) {
+    Row(Modifier.fillMaxWidth().height(16.dp).background(Color.Gray.copy(alpha = 0.2f), RoundedCornerShape(4.dp))) {
         Box(Modifier.fillMaxHeight().weight((media / t).coerceAtLeast(0.001f)).background(Gold))
         Box(Modifier.fillMaxHeight().weight((files / t).coerceAtLeast(0.001f)).background(Sky))
-        Box(Modifier.fillMaxHeight().weight(((used - media - files) / t).coerceAtLeast(0.001f)).background(Color(0xFF6B7682)))
+        Box(Modifier.fillMaxHeight().weight(((used - media - files) / t).coerceAtLeast(0.001f)).background(Color.Gray.copy(alpha = 0.6f)))
         Box(Modifier.fillMaxHeight().weight((s.storageFree / t).coerceAtLeast(0.001f)))
     }
     Legend(Gold, "Bilder og video", media)
     Legend(Sky, "Filer", files)
-    Legend(Color(0xFF6B7682), "Apper, system og annet", (used - media - files).coerceAtLeast(0))
-    Legend(Color(0xFF2A323B), "Ledig", s.storageFree)
+    Legend(Color.Gray.copy(alpha = 0.6f), "Apper, system og annet", (used - media - files).coerceAtLeast(0))
+    Legend(Color.Gray.copy(alpha = 0.2f), "Ledig", s.storageFree)
     Text("Totalt ${formatSize(s.storageTotal)}", fontSize = 12.sp, color = Color.Gray)
 }
 
@@ -173,13 +173,13 @@ private fun RowsCard(title: String, rows: List<StatRow>, sortByCount: Boolean = 
     }
     val max = rows.maxOf { it.count }.coerceAtLeast(1)
     val list = if (sortByCount) rows.sortedByDescending { it.count } else rows
-    for (r in list) {
+    list.forEachIndexed { idx, r ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(r.label, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(96.dp))
             Box(Modifier.weight(1f).height(10.dp)) {
                 Box(
                     Modifier.fillMaxHeight().fillMaxWidth(r.count / max.toFloat())
-                        .background(Gold.copy(alpha = 0.8f), RoundedCornerShape(3.dp)),
+                        .background(rainbowOr(idx, Gold).copy(alpha = 0.8f), RoundedCornerShape(3.dp)),
                 )
             }
             Text(
@@ -194,11 +194,11 @@ private fun RowsCard(title: String, rows: List<StatRow>, sortByCount: Boolean = 
 private fun BarsCard(title: String, labels: List<String>, values: IntArray) = StatCard(title) {
     val max = (values.maxOrNull() ?: 0).coerceAtLeast(1)
     Row(Modifier.fillMaxWidth().height(90.dp), verticalAlignment = Alignment.Bottom) {
-        values.forEach { v ->
+        values.forEachIndexed { idx, v ->
             Box(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 1.dp), contentAlignment = Alignment.BottomCenter) {
                 Box(
                     Modifier.fillMaxWidth().fillMaxHeight((v / max.toFloat()).coerceAtLeast(0.01f))
-                        .background(Sky, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)),
+                        .background(rainbowOr(idx, Sky), RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)),
                 )
             }
         }

@@ -2,6 +2,20 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.7.0] – 2026-12-06
+
+### Nytt
+- Ny logo: hvelvdør i gull der låsen er en kamerablender med seks fargede blader
+  (også som ensfarget temaikon og på nedlastingssiden)
+- Fem skins, velges under (i) → Utseende:
+  1. Mørk (som før)
+  2. Lys
+  3. OLED-svart (helt svart bakgrunn – sparer batteri på OLED-skjerm)
+  4. Nordlys (mørkeblått med grønt og lilla)
+  5. Regnbue (regnbue-gradient i topp- og bunnlinja, fargede månedsoverskrifter, ikoner og grafer)
+- Valgt skin huskes; statuslinja får riktige ikonfarger i lyst skin
+- Regnbue er statisk (ingen animasjon), så den bruker ikke mer batteri
+
 ## [0.6.0] – 2026-12-06
 
 ### Nytt

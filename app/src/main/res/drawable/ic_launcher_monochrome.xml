@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ensfarget versjon for temaikoner (Android 13+) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF000000" android:fillType="evenOdd" android:pathData="M21.00,54.00 a33.00,33.00 0 1,0 66.00,0 a33.00,33.00 0 1,0 -66.00,0 Z M27.50,54.00 a26.50,26.50 0 1,0 53.00,0 a26.50,26.50 0 1,0 -53.00,0 Z" />
+    <path android:fillColor="#FF000000" android:fillType="evenOdd" android:pathData="M29.99,54.00 a24.01,24.01 0 1,0 48.02,0 a24.01,24.01 0 1,0 -48.02,0 Z M55.94,46.76 L61.24,52.06 L59.30,59.30 L52.06,61.24 L46.76,55.94 L48.70,48.70 Z" />
+</vector>

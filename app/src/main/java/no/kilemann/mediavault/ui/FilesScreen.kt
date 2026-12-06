@@ -193,18 +193,18 @@ fun FilesScreen(
                                     onClick = { if (selected.isNotEmpty()) toggle(f) else onOpen(f) },
                                     onLongClick = { toggle(f) },
                                 )
-                                .background(if (isSel) Color(0x33F2B544) else Color.Transparent)
+                                .background(if (isSel) Gold.copy(alpha = 0.2f) else Color.Transparent)
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(
-                                Modifier.size(40.dp).background(Color(0xFF1F262E), RoundedCornerShape(8.dp)),
+                                Modifier.size(40.dp).background(CardColor, RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (f.kind == FileKind.IMAGE || f.kind == FileKind.VIDEO) AsyncImage(
                                     model = Thumb(f.uri), contentDescription = null, contentScale = ContentScale.Crop,
                                     modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)),
-                                ) else Icon(fileIcon(f.kind), null, tint = Gold)
+                                ) else Icon(fileIcon(f.kind), null, tint = rainbowOr(f.kind.ordinal, Gold))
                             }
                             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                 Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis)

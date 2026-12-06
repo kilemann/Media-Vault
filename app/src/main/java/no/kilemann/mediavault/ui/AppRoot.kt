@@ -12,6 +12,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,6 +74,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -212,10 +217,12 @@ fun AppRoot(vm: MediaViewModel) {
                         }
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = skinBarColor()),
+                modifier = Modifier.skinBar(),
             )
         },
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = skinBarColor(), modifier = Modifier.skinBar()) {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t,
@@ -348,7 +355,7 @@ private fun SelectionBar(
             IconButton(onClick = onShare) { Icon(Icons.Filled.Share, "Del") }
             IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Slett") }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF2A2412)),
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Gold.copy(alpha = 0.22f)),
     )
 }
 
@@ -426,6 +433,8 @@ private fun InfoDialog(vm: MediaViewModel, onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(if (scanning) "Skanner …" else "Skann skjulte mapper på nytt") }
                 HorizontalDivider()
+                SkinPicker(vm)
+                HorizontalDivider()
                 UpdateSection(vm)
                 HorizontalDivider()
                 Text(
@@ -489,6 +498,34 @@ private fun UpdateSection(vm: MediaViewModel) {
         is UpdateState.Installing -> {
             Text("Installerer v${s.info.version}. Bekreft i dialogen fra Android hvis den dukker opp.", fontSize = 13.sp)
             LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun SkinPicker(vm: MediaViewModel) {
+    val current by vm.skin.collectAsStateWithLifecycle()
+    Text("Utseende", fontWeight = FontWeight.SemiBold)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Skin.entries.forEach { sk ->
+            val st = skinStyle(sk)
+            val selected = sk == current
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.clickable { vm.setSkin(sk) }.padding(2.dp),
+            ) {
+                Box(
+                    Modifier.size(38.dp)
+                        .border(if (selected) 3.dp else 1.dp, if (selected) Gold else Color.Gray, CircleShape)
+                        .padding(4.dp)
+                        .background(
+                            st.rainbow?.let { Brush.sweepGradient(it + it.first()) }
+                                ?: Brush.linearGradient(listOf(st.scheme.background, st.accent)),
+                            CircleShape,
+                        ),
+                )
+                Text(sk.label, fontSize = 10.sp, color = if (selected) Gold else Color.Gray)
+            }
         }
     }
 }

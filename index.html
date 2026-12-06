@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Media Vault</title>
 <meta name="theme-color" content="#101418">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 /* Nedlastingsside for Media Vault. Versjonen hentes fra package.json. */
 :root{--bg:#101418;--card:#1a2129;--ink:#e8edf1;--muted:#93a1ad;--gold:#f2b544;--sky:#6fb3e0}
@@ -45,13 +46,23 @@ dialog button{margin-top:12px;background:var(--gold);border:none;border-radius:8
 
 <main>
   <div class="hero">
-    <svg viewBox="0 0 108 108" aria-hidden="true">
-      <rect width="108" height="108" rx="24" fill="#16263b"/>
-      <path fill="#f2b544" d="M30 32h48a4 4 0 0 1 4 4v36a4 4 0 0 1-4 4H30a4 4 0 0 1-4-4V36a4 4 0 0 1 4-4z"/>
-      <path fill="#0e1a2b" d="M33 37h42v32H33z"/>
-      <path fill="#6fb3e0" d="M33 69l13-16 9 10 6-6 14 12z"/>
-      <circle cx="64" cy="46" r="5" fill="#f2b544"/>
-    </svg>
+    <svg style="width:88px;height:88px;flex:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 108 108">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B2A44"/><stop offset="1" stop-color="#0A1120"/></linearGradient>
+ <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset=".5" stop-color="#F2B544"/><stop offset="1" stop-color="#B9771C"/></linearGradient>
+ <clipPath id="c"><path d="M30.00,54.00 a24.00,24.00 0 1,0 48.00,0 a24.00,24.00 0 1,0 -48.00,0 Z"/></clipPath>
+</defs>
+<rect width="108" height="108" rx="24" fill="url(#bg)"/>
+<path d="M21.00,54.00 a33.00,33.00 0 1,0 66.00,0 a33.00,33.00 0 1,0 -66.00,0 Z" fill="url(#ring)"/>
+<path d="M27.20,54.00 a26.80,26.80 0 1,0 53.60,0 a26.80,26.80 0 1,0 -53.60,0 Z" fill="#0B1322"/>
+<g clip-path="url(#c)">
+<path d="M55.94,46.76 L75.64,41.48 A25.00,25.00 0 0,1 75.66,66.48 L61.24,52.06 Z" fill="#FFC947"/><path d="M61.24,52.06 L75.66,66.48 A25.00,25.00 0 0,1 54.03,79.00 L59.30,59.30 Z" fill="#FF8A3D"/><path d="M59.30,59.30 L54.03,79.00 A25.00,25.00 0 0,1 32.36,66.52 L52.06,61.24 Z" fill="#FF4F6D"/><path d="M52.06,61.24 L32.36,66.52 A25.00,25.00 0 0,1 32.34,41.52 L46.76,55.94 Z" fill="#C84BD9"/><path d="M46.76,55.94 L32.34,41.52 A25.00,25.00 0 0,1 53.97,29.00 L48.70,48.70 Z" fill="#6A6CFF"/><path d="M48.70,48.70 L53.97,29.00 A25.00,25.00 0 0,1 75.64,41.48 L55.94,46.76 Z" fill="#2EC5E8"/>
+<path d="M55.94,46.76 L75.64,41.48" stroke="#0B1322" stroke-width="1.1" fill="none"/><path d="M61.24,52.06 L75.66,66.48" stroke="#0B1322" stroke-width="1.1" fill="none"/><path d="M59.30,59.30 L54.03,79.00" stroke="#0B1322" stroke-width="1.1" fill="none"/><path d="M52.06,61.24 L32.36,66.52" stroke="#0B1322" stroke-width="1.1" fill="none"/><path d="M46.76,55.94 L32.34,41.52" stroke="#0B1322" stroke-width="1.1" fill="none"/><path d="M48.70,48.70 L53.97,29.00" stroke="#0B1322" stroke-width="1.1" fill="none"/>
+</g>
+<path d="M55.94,46.76 L61.24,52.06 L59.30,59.30 L52.06,61.24 L46.76,55.94 L48.70,48.70 Z" fill="#0B1322"/>
+<path d="M79.94,65.38 a1.55,1.55 0 1,0 3.1,0 a1.55,1.55 0 1,0 -3.1,0 Z" fill="#7A4E12"/><path d="M63.83,81.49 a1.55,1.55 0 1,0 3.1,0 a1.55,1.55 0 1,0 -3.1,0 Z" fill="#7A4E12"/><path d="M41.07,81.49 a1.55,1.55 0 1,0 3.1,0 a1.55,1.55 0 1,0 -3.1,0 Z" fill="#7A4E12"/><path d="M24.96,65.38 a1.55,1.55 0 1,0 3.1,0 a1.55,1.55 0 1,0 -3.1,0 Z" fill="#7A4E12"/><path d="M24.96,42.62 a1.55,1.55 0 1,0 3.1,0 a1.55,1.55 0 1,0 -3.1,0 Z" fill="#7A4E12"/><path d="M41.07,26.51 a1.55,1.55 0 1,0 3.1,0 a1.55,1.55 0 1,0 -3.1,0 Z" fill="#7A4E12"/><path d="M63.83,26.51 a1.55,1.55 0 1,0 3.1,0 a1.55,1.55 0 1,0 -3.1,0 Z" fill="#7A4E12"/><path d="M79.94,42.62 a1.55,1.55 0 1,0 3.1,0 a1.55,1.55 0 1,0 -3.1,0 Z" fill="#7A4E12"/>
+<circle cx="54.0" cy="54.0" r="2.2" fill="#FFFFFF" opacity=".85"/>
+</svg>
     <p>Alle bildene og videoene på telefonen samlet: kamera, skjermbilder og bilder fra apper – også fra skjulte mapper. Med duplikatsøk og rydding.</p>
   </div>
 

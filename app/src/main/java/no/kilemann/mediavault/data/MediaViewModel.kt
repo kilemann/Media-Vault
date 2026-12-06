@@ -85,6 +85,14 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
     private val hiddenItems = MutableStateFlow<List<MediaItem>>(emptyList())
 
     val includeHidden = MutableStateFlow(repo.includeHidden)
+    val skin = MutableStateFlow(
+        no.kilemann.mediavault.ui.Skin.entries.firstOrNull { it.name == repo.skinName } ?: no.kilemann.mediavault.ui.Skin.DARK
+    )
+
+    fun setSkin(s: no.kilemann.mediavault.ui.Skin) {
+        skin.value = s
+        repo.skinName = s.name
+    }
     val filter = MutableStateFlow(Filter())
     val loading = MutableStateFlow(false)
     val hiddenScanning = MutableStateFlow(false)

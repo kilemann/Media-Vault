@@ -34,6 +34,10 @@ class MediaRepository(private val context: Context) {
 
     fun hasAllFilesAccess(): Boolean = Environment.isExternalStorageManager()
 
+    var skinName: String
+        get() = prefs.getString("skin", "DARK") ?: "DARK"
+        set(v) = prefs.edit().putString("skin", v).apply()
+
     var includeHidden: Boolean
         get() = prefs.getBoolean("includeHidden", true)
         set(v) = prefs.edit().putBoolean("includeHidden", v).apply()

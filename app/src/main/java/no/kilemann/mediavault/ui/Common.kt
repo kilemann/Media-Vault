@@ -20,10 +20,17 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
@@ -35,22 +42,93 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-val Gold = Color(0xFFF2B544)
-val Sky = Color(0xFF6FB3E0)
+// ---------- Skins ----------
+
+enum class Skin(val label: String) {
+    DARK("Mørk"), LIGHT("Lys"), OLED("OLED-svart"), AURORA("Nordlys"), RAINBOW("Regnbue")
+}
+
+val RainbowColors = listOf(
+    Color(0xFFFF4F6D), Color(0xFFFF8A3D), Color(0xFFFFC947), Color(0xFF5BD66B),
+    Color(0xFF2EC5E8), Color(0xFF6A6CFF), Color(0xFFC84BD9),
+)
+
+@Immutable
+data class SkinStyle(
+    val skin: Skin,
+    val scheme: ColorScheme,
+    val accent: Color,
+    val accent2: Color,
+    val card: Color,
+    val bar: Color,
+    val light: Boolean = false,
+    val rainbow: List<Color>? = null,
+)
+
+private fun dark(bg: Color, card: Color, bar: Color, accent: Color, accent2: Color, onAccent: Color) = darkColorScheme(
+    primary = accent, onPrimary = onAccent, secondary = accent2,
+    background = bg, surface = bg, surfaceVariant = card,
+    surfaceContainer = bar, surfaceContainerLow = bar, surfaceContainerHigh = card, surfaceContainerHighest = card,
+)
+
+fun skinStyle(skin: Skin): SkinStyle = when (skin) {
+    Skin.DARK -> SkinStyle(
+        skin, dark(Color(0xFF101418), Color(0xFF1F262E), Color(0xFF161C22), Color(0xFFF2B544), Color(0xFF6FB3E0), Color(0xFF1B1300)),
+        Color(0xFFF2B544), Color(0xFF6FB3E0), Color(0xFF1F262E), Color(0xFF161C22),
+    )
+    Skin.LIGHT -> SkinStyle(
+        skin,
+        lightColorScheme(
+            primary = Color(0xFFB06F00), onPrimary = Color.White, secondary = Color(0xFF1F6FB2),
+            background = Color(0xFFF6F7F9), surface = Color(0xFFF6F7F9), surfaceVariant = Color(0xFFE3E7ED),
+            surfaceContainer = Color.White, surfaceContainerLow = Color.White,
+            surfaceContainerHigh = Color(0xFFE3E7ED), surfaceContainerHighest = Color(0xFFE3E7ED),
+        ),
+        Color(0xFFB06F00), Color(0xFF1F6FB2), Color(0xFFE3E7ED), Color.White, light = true,
+    )
+    Skin.OLED -> SkinStyle(
+        skin, dark(Color.Black, Color(0xFF121212), Color.Black, Color(0xFFF2B544), Color(0xFF6FB3E0), Color(0xFF1B1300)),
+        Color(0xFFF2B544), Color(0xFF6FB3E0), Color(0xFF121212), Color.Black,
+    )
+    Skin.AURORA -> SkinStyle(
+        skin, dark(Color(0xFF0B1426), Color(0xFF15233D), Color(0xFF0F1B31), Color(0xFF5CF2B5), Color(0xFFB57CFF), Color(0xFF00261A)),
+        Color(0xFF5CF2B5), Color(0xFFB57CFF), Color(0xFF15233D), Color(0xFF0F1B31),
+    )
+    Skin.RAINBOW -> SkinStyle(
+        skin, dark(Color(0xFF14101E), Color(0xFF241C33), Color(0xFF1B1528), Color(0xFFFF4F9A), Color(0xFF2EC5E8), Color.White),
+        Color(0xFFFF4F9A), Color(0xFF2EC5E8), Color(0xFF241C33), Color(0xFF1B1528), rainbow = RainbowColors,
+    )
+}
+
+val LocalSkin = staticCompositionLocalOf { skinStyle(Skin.DARK) }
+
+/** Hovedaksent (gull i Mørk). Følger valgt skin. */
+val Gold: Color @Composable @ReadOnlyComposable get() = LocalSkin.current.accent
+/** Andre aksent (himmelblå i Mørk). */
+val Sky: Color @Composable @ReadOnlyComposable get() = LocalSkin.current.accent2
+val CardColor: Color @Composable @ReadOnlyComposable get() = LocalSkin.current.card
+val BarColor: Color @Composable @ReadOnlyComposable get() = LocalSkin.current.bar
+
+/** Regnbuefarge nr. [i] i Regnbue-skin, ellers [fallback]. */
+@Composable
+@ReadOnlyComposable
+fun rainbowOr(i: Int, fallback: Color): Color =
+    LocalSkin.current.rainbow?.let { it[Math.floorMod(i, it.size)] } ?: fallback
+
+/** Regnbue-gradient bak topp- og bunnlinja i Regnbue-skin (statisk – ingen animasjon som bruker batteri). */
+@Composable
+fun Modifier.skinBar(): Modifier =
+    LocalSkin.current.rainbow?.let { c -> this.background(Brush.horizontalGradient(c.map { it.copy(alpha = 0.55f) })) } ?: this
 
 @Composable
-fun MediaVaultTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = Gold,
-            onPrimary = Color(0xFF1B1300),
-            secondary = Sky,
-            background = Color(0xFF101418),
-            surface = Color(0xFF101418),
-            surfaceVariant = Color(0xFF1F262E),
-        ),
-        content = content,
-    )
+fun skinBarColor(): Color = if (LocalSkin.current.rainbow != null) Color.Transparent else BarColor
+
+@Composable
+fun MediaVaultTheme(skin: Skin = Skin.DARK, content: @Composable () -> Unit) {
+    val style = skinStyle(skin)
+    CompositionLocalProvider(LocalSkin provides style) {
+        MaterialTheme(colorScheme = style.scheme, content = content)
+    }
 }
 
 // ---------- Formatering ----------
@@ -83,7 +161,7 @@ fun MediaThumb(item: MediaItem, modifier: Modifier = Modifier, selected: Boolean
             model = item.thumbModel,
             contentDescription = item.name,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().background(Color(0xFF1F262E)),
+            modifier = Modifier.fillMaxSize().background(CardColor),
         )
         if (item.isVideo) {
             Row(
@@ -105,7 +183,7 @@ fun MediaThumb(item: MediaItem, modifier: Modifier = Modifier, selected: Boolean
             )
         }
         if (selected != null) {
-            if (selected) Box(Modifier.fillMaxSize().background(Color(0x55F2B544)))
+            if (selected) Box(Modifier.fillMaxSize().background(Gold.copy(alpha = 0.33f)))
             Icon(
                 if (selected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
                 null,

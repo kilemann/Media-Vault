@@ -111,7 +111,7 @@ fun FileViewer(item: FileItem, onClose: () -> Unit, onDelete: (FileItem) -> Unit
     ) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(
-                Modifier.fillMaxWidth().background(Color(0xFF161C22)).padding(4.dp),
+                Modifier.fillMaxWidth().background(BarColor).skinBar().padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Tilbake") }
@@ -398,7 +398,7 @@ private fun SheetView(item: FileItem) {
         Box(Modifier.fillMaxSize().horizontalScroll(rememberScrollState())) {
             LazyColumn(Modifier.width(44.dp + cellW * cols).fillMaxHeight()) {
                 itemsIndexed(sheet.rows) { i, row ->
-                    Row(Modifier.background(if (i % 2 == 0) Color(0xFF161C22) else Color.Transparent)) {
+                    Row(Modifier.background(if (i % 2 == 0) CardColor else Color.Transparent)) {
                         Text("${i + 1}", fontSize = 11.sp, color = Color.Gray, modifier = Modifier.width(44.dp).padding(4.dp))
                         for (c in 0 until cols) {
                             Text(

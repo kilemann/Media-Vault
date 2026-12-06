@@ -66,7 +66,7 @@ fun GalleryScreen(
     Column(Modifier.fillMaxSize()) {
         if (partialAccess) {
             Row(
-                Modifier.fillMaxWidth().background(Color(0xFF3A2E10)).padding(horizontal = 12.dp, vertical = 6.dp),
+                Modifier.fillMaxWidth().background(Gold.copy(alpha = 0.2f)).padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("Du har bare gitt tilgang til utvalgte bilder.", Modifier.weight(1f), fontSize = 13.sp)
@@ -134,7 +134,10 @@ fun GalleryScreen(
                                     .padding(start = 10.dp, end = 10.dp, top = 14.dp, bottom = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(e.label, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                Text(
+                                    e.label, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
+                                    color = rainbowOr(e.label.hashCode(), androidx.compose.ui.graphics.Color.Unspecified),
+                                )
                                 if (selecting) Text("Velg måned", fontSize = 12.sp, color = Gold)
                             }
                             is GridEntry.Cell -> MediaThumb(

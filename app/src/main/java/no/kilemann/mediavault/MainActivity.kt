@@ -7,7 +7,13 @@ import android.os.Looper
 import android.provider.MediaStore
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import no.kilemann.mediavault.ui.skinStyle
+import android.graphics.Color as AColor
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,7 +37,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MediaVaultTheme {
+            val skin by vm.skin.collectAsStateWithLifecycle()
+            // Statuslinje-ikoner: mørke på lyst skin, lyse ellers.
+            LaunchedEffect(skin) {
+                val light = skinStyle(skin).light
+                val bar = if (light) SystemBarStyle.light(AColor.TRANSPARENT, AColor.TRANSPARENT)
+                else SystemBarStyle.dark(AColor.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = bar, navigationBarStyle = bar)
+            }
+            MediaVaultTheme(skin) {
                 Box(Modifier.fillMaxSize()) { AppRoot(vm) }
             }
         }
