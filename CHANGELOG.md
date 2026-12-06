@@ -2,6 +2,16 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.1.1] – 2026-12-06
+
+### Nytt
+- Nedlastingsside på https://kilemann.github.io/Media-Vault/ med navn, versjon og (i)-knapp
+- Appen er lagt ut på samlesida (kilemann.github.io)
+- Release har også `MediaVault.apk` med fast navn, slik at «siste versjon»-lenken alltid virker
+- `package.json` med versjon; bygget stopper hvis den ikke stemmer med `build.gradle.kts`
+
+Ingen endringer i selve appen.
+
 ## [0.1.0] – 2026-12-06
 
 Første versjon.

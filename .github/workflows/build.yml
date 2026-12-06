@@ -31,6 +31,10 @@ jobs:
           V=$(grep -oP 'val appVersionName = "\K[^"]+' app/build.gradle.kts)
           echo "version=$V" >> "$GITHUB_OUTPUT"
           echo "Versjon: $V"
+          P=$(grep -oP '"version":\s*"\K[^"]+' package.json)
+          if [ "$P" != "$V" ]; then
+            echo "::error::package.json ($P) og build.gradle.kts ($V) har ulik versjon"; exit 1
+          fi
 
       - name: Legg inn signeringsnøkkel (hvis secret finnes)
         env:
@@ -51,6 +55,8 @@ jobs:
           ./gradlew assembleRelease --no-daemon --stacktrace
           mkdir -p out
           cp app/build/outputs/apk/release/app-release.apk "out/MediaVault-${{ steps.ver.outputs.version }}.apk"
+          # Fast navn i tillegg, så «latest/download/MediaVault.apk» alltid peker på nyeste
+          cp app/build/outputs/apk/release/app-release.apk out/MediaVault.apk
 
       - name: Lag release (kun hvis versjonen er ny)
         env:

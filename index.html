@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Media Vault</title>
+<meta name="theme-color" content="#101418">
+<style>
+/* Nedlastingsside for Media Vault. Versjonen hentes fra package.json. */
+:root{--bg:#101418;--card:#1a2129;--ink:#e8edf1;--muted:#93a1ad;--gold:#f2b544;--sky:#6fb3e0}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;
+  padding:16px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:12px;max-width:640px;margin:0 auto}
+header h1{margin:0;font-size:1.35rem}
+header .ver{color:var(--muted);font-size:.85rem}
+.info{width:40px;height:40px;border-radius:50%;border:2px solid var(--gold);background:none;color:var(--gold);
+  font:700 1.1rem Georgia,serif;cursor:pointer;flex:none}
+main{max-width:640px;margin:24px auto 0;display:flex;flex-direction:column;gap:20px}
+.hero{display:flex;gap:18px;align-items:center}
+.hero svg{width:88px;height:88px;flex:none}
+.hero p{margin:0;color:var(--muted)}
+.dl{display:block;text-align:center;background:var(--gold);color:#1b1300;font-weight:700;font-size:1.1rem;
+  padding:16px;border-radius:12px;text-decoration:none}
+.dl small{display:block;font-weight:400;font-size:.8rem}
+.box{background:var(--card);border-radius:12px;padding:16px 18px}
+.box h2{margin:0 0 8px;font-size:1rem;color:var(--gold)}
+.box ol,.box ul{margin:0;padding-left:20px}
+.box li{margin:4px 0}
+a{color:var(--sky)}
+dialog{background:var(--card);color:var(--ink);border:none;border-radius:14px;max-width:420px;padding:20px}
+dialog::backdrop{background:#000a}
+dialog button{margin-top:12px;background:var(--gold);border:none;border-radius:8px;padding:8px 18px;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <button class="info" id="infoBtn" aria-label="Om appen">i</button>
+  <div>
+    <h1>Media Vault</h1>
+    <div class="ver" id="ver">&nbsp;</div>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <svg viewBox="0 0 108 108" aria-hidden="true">
+      <rect width="108" height="108" rx="24" fill="#16263b"/>
+      <path fill="#f2b544" d="M30 32h48a4 4 0 0 1 4 4v36a4 4 0 0 1-4 4H30a4 4 0 0 1-4-4V36a4 4 0 0 1 4-4z"/>
+      <path fill="#0e1a2b" d="M33 37h42v32H33z"/>
+      <path fill="#6fb3e0" d="M33 69l13-16 9 10 6-6 14 12z"/>
+      <circle cx="64" cy="46" r="5" fill="#f2b544"/>
+    </svg>
+    <p>Alle bildene og videoene på telefonen samlet: kamera, skjermbilder og bilder fra apper – også fra skjulte mapper. Med duplikatsøk og rydding.</p>
+  </div>
+
+  <a class="dl" id="dl" href="https://github.com/kilemann/Media-Vault/releases/latest/download/MediaVault.apk">
+    Last ned APK <small>Android 13 eller nyere</small>
+  </a>
+
+  <div class="box">
+    <h2>Installere</h2>
+    <ol>
+      <li>Trykk «Last ned APK» på telefonen.</li>
+      <li>Åpne filen og tillat installasjon fra nettleseren når Android spør.</li>
+      <li>Første gang: velg <b>Tillat alle</b> for bilder og video.</li>
+      <li>Skjulte mapper: trykk (i) i appen og slå på «Ta med skjulte mapper».</li>
+    </ol>
+  </div>
+
+  <div class="box">
+    <h2>Mer</h2>
+    <ul>
+      <li><a href="https://github.com/kilemann/Media-Vault/releases">Alle versjoner</a></li>
+      <li><a href="https://github.com/kilemann/Media-Vault/blob/main/CHANGELOG.md">Endringslogg</a></li>
+    </ul>
+  </div>
+</main>
+
+<dialog id="info">
+  <b>Media Vault</b> <span id="ver2"></span>
+  <p>Privat Android-app laget i Kotlin og Jetpack Compose. Appen jobber bare mens den er åpen, så den tapper ikke batteriet i bakgrunnen.</p>
+  <p>Nye versjoner kan installeres rett over den gamle.</p>
+  <form method="dialog"><button>Lukk</button></form>
+</dialog>
+
+<script>
+const info = document.getElementById("info");
+document.getElementById("infoBtn").onclick = () => info.showModal();
+fetch("package.json", { cache: "no-cache" })
+  .then(r => r.ok ? r.json() : null)
+  .then(d => {
+    if (!d || !/^\d+\.\d+\.\d+$/.test(d.version)) return;
+    document.getElementById("ver").textContent = "v" + d.version;
+    document.getElementById("ver2").textContent = "v" + d.version;
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>
