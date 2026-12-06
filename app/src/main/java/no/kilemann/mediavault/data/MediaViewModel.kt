@@ -35,7 +35,12 @@ data class Filter(
 
 enum class FileSort(val label: String) { NEWEST("Nyeste først"), LARGEST("Største først"), NAME("Navn") }
 
-data class FileFilter(val category: FileCategory? = null, val query: String = "", val sort: FileSort = FileSort.NEWEST)
+data class FileFilter(
+    val category: FileCategory? = null,
+    val query: String = "",
+    val sort: FileSort = FileSort.NEWEST,
+    val downloads: Boolean = false,
+)
 
 data class FilesData(
     val items: List<FileItem> = emptyList(),
@@ -94,7 +99,10 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
     val files: StateFlow<FilesData> =
         combine(filesRaw, fileFilter) { all, f ->
             val q = f.query.trim().lowercase()
-            val matching = all.filter { q.isEmpty() || it.name.lowercase().contains(q) || it.dir.lowercase().contains(q) }
+            // Nedlastinger: alt i Download. Ellers: ikke bilder/video (de ligger i galleriet).
+            val base = if (f.downloads) all.filter { it.inDownloads }
+            else all.filter { it.kind != FileKind.IMAGE && it.kind != FileKind.VIDEO }
+            val matching = base.filter { q.isEmpty() || it.name.lowercase().contains(q) || it.dir.lowercase().contains(q) }
             val counts = matching.groupingBy { it.category }.eachCount()
             val shown = matching.filter { f.category == null || it.category == f.category }
             val sorted = when (f.sort) {
@@ -264,6 +272,7 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
     fun setFileCategory(c: FileCategory?) { fileFilter.value = fileFilter.value.copy(category = c) }
     fun setFileQuery(q: String) { fileFilter.value = fileFilter.value.copy(query = q) }
     fun setFileSort(s: FileSort) { fileFilter.value = fileFilter.value.copy(sort = s) }
+    fun setDownloads(on: Boolean) { fileFilter.value = fileFilter.value.copy(downloads = on, category = null) }
 
     fun prepareDeleteFiles(items: List<FileItem>): IntentSender? {
         val sender = repo.trashRequestFiles(items)

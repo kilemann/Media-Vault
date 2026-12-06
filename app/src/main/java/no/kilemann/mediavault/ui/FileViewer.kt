@@ -130,6 +130,8 @@ fun FileViewer(item: FileItem, onClose: () -> Unit, onDelete: (FileItem) -> Unit
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (item.kind) {
+                    FileKind.IMAGE -> ZoomableImage(item.toMediaItem(), onTap = {})
+                    FileKind.VIDEO -> VideoPage(item.toMediaItem(), active = true, onTap = {})
                     FileKind.PDF -> PdfView(item)
                     FileKind.AUDIO -> AudioView(item)
                     FileKind.TEXT -> TextFileView(item)

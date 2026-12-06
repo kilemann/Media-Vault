@@ -114,8 +114,10 @@ class MediaRepository(private val context: Context) {
     fun queryFiles(): List<FileItem> {
         val out = ArrayList<FileItem>(1024)
         val collection = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL)
-        val projection = arrayOf("_id", "_display_name", "relative_path", "date_modified", "_size", "mime_type", "_data")
-        val selection = "media_type NOT IN (1, 3) AND mime_type IS NOT NULL AND _size > 0"
+        val projection = arrayOf("_id", "_display_name", "relative_path", "date_modified", "_size", "mime_type", "_data", "media_type")
+        // Alt som ikke er bilde/video, pluss alt (også bilder/video) i Download-mappa.
+        val selection = "(media_type NOT IN (1, 3) OR relative_path LIKE 'Download/%' OR relative_path LIKE 'Downloads/%')" +
+            " AND mime_type IS NOT NULL AND _size > 0"
         resolver.query(collection, projection, selection, null, "date_modified DESC")?.use { c ->
             val iId = c.getColumnIndexOrThrow("_id")
             val iName = c.getColumnIndexOrThrow("_display_name")
@@ -124,6 +126,7 @@ class MediaRepository(private val context: Context) {
             val iSize = c.getColumnIndexOrThrow("_size")
             val iMime = c.getColumnIndexOrThrow("mime_type")
             val iData = c.getColumnIndexOrThrow("_data")
+            val iType = c.getColumnIndexOrThrow("media_type")
             while (c.moveToNext()) {
                 val name = c.getString(iName) ?: continue
                 if (name.startsWith(".")) continue
@@ -133,7 +136,15 @@ class MediaRepository(private val context: Context) {
                 val id = c.getLong(iId)
                 out += FileItem(
                     key = "file:$id",
-                    uri = ContentUris.withAppendedId(collection, id),
+                    // Bilder/video får sin egen samlings-URI, så miniatyrer og papirkurv virker som i galleriet.
+                    uri = ContentUris.withAppendedId(
+                        when (c.getInt(iType)) {
+                            1 -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                            3 -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                            else -> collection
+                        },
+                        id,
+                    ),
                     path = path,
                     name = name,
                     dir = c.getString(iRel) ?: "",

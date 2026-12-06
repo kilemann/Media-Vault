@@ -2,6 +2,14 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.5.0] – 2026-12-06
+
+### Nytt
+- «Nedlastinger» først i Filer-fanen: alt i Download-mappa, også bilder og videoer, nyeste først
+- Del-knapp på hver fil i lista, så det er ett trykk å sende videre (flervalg + Del finnes fortsatt)
+- Bilder og videoer i Nedlastinger vises med miniatyr og åpnes med zoom/avspilling som i galleriet
+- Tilbake går ut av Nedlastinger før den går til Galleri
+
 ## [0.4.0] – 2026-12-06
 
 ### Nytt

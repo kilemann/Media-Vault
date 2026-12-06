@@ -4,11 +4,11 @@ import android.net.Uri
 import java.io.File
 
 enum class FileCategory(val label: String) {
-    DOCUMENTS("Dokumenter"), AUDIO("Lyd"), ARCHIVES("Arkiver"), APK("APK"), OTHER("Annet")
+    IMAGES("Bilder"), VIDEOS("Video"), DOCUMENTS("Dokumenter"), AUDIO("Lyd"), ARCHIVES("Arkiver"), APK("APK"), OTHER("Annet")
 }
 
 /** Hvilken visning inne i appen filen får. */
-enum class FileKind { PDF, AUDIO, TEXT, DOCX, XLSX, PPTX, ODF, ZIP, TAR, TGZ, SEVENZ, RAR, APK, OTHER }
+enum class FileKind { IMAGE, VIDEO, PDF, AUDIO, TEXT, DOCX, XLSX, PPTX, ODF, ZIP, TAR, TGZ, SEVENZ, RAR, APK, OTHER }
 
 data class FileItem(
     val key: String,
@@ -23,6 +23,16 @@ data class FileItem(
     val category: FileCategory,
 ) {
     val file: File get() = File(path)
+
+    /** Ligger i Download-mappa (på hvilket som helst lagringsvolum). */
+    val inDownloads: Boolean get() = dir.startsWith("Download/", ignoreCase = true) || dir.startsWith("Downloads/", ignoreCase = true)
+
+    /** For å gjenbruke bildevisning og videospiller fra galleriet. */
+    fun toMediaItem() = MediaItem(
+        key = key, uri = uri, file = null, name = name, dir = dir, dateMs = dateMs, size = size,
+        width = 0, height = 0, durationMs = 0, mime = mime, isVideo = kind == FileKind.VIDEO,
+        source = Source.DOWNLOADS, hidden = false,
+    )
 }
 
 object FileTypes {
@@ -41,6 +51,8 @@ object FileTypes {
         val e = ext(name)
         val n = name.lowercase()
         return when {
+            mime.startsWith("image/") -> FileKind.IMAGE
+            mime.startsWith("video/") -> FileKind.VIDEO
             e == "pdf" || mime == "application/pdf" -> FileKind.PDF
             e == "apk" || mime == "application/vnd.android.package-archive" -> FileKind.APK
             mime.startsWith("audio/") || e in audioExt -> FileKind.AUDIO
@@ -59,6 +71,8 @@ object FileTypes {
     }
 
     fun category(kind: FileKind, name: String): FileCategory = when (kind) {
+        FileKind.IMAGE -> FileCategory.IMAGES
+        FileKind.VIDEO -> FileCategory.VIDEOS
         FileKind.PDF, FileKind.TEXT, FileKind.DOCX, FileKind.XLSX, FileKind.PPTX, FileKind.ODF -> FileCategory.DOCUMENTS
         FileKind.AUDIO -> FileCategory.AUDIO
         FileKind.ZIP, FileKind.TAR, FileKind.TGZ, FileKind.SEVENZ, FileKind.RAR -> FileCategory.ARCHIVES

@@ -149,7 +149,7 @@ fun ViewerScreen(
  * slipper vi bevegelsen videre slik at pageren kan bla til neste bilde.
  */
 @Composable
-private fun ZoomableImage(item: MediaItem, onTap: () -> Unit) {
+internal fun ZoomableImage(item: MediaItem, onTap: () -> Unit) {
     val context = LocalContext.current
     var scale by remember(item.key) { mutableFloatStateOf(1f) }
     var offset by remember(item.key) { mutableStateOf(Offset.Zero) }
@@ -212,7 +212,7 @@ private fun ZoomableImage(item: MediaItem, onTap: () -> Unit) {
 
 /** Video: viser miniatyr til du trykker spill – spilleren lages bare for den aktive siden. */
 @Composable
-private fun VideoPage(item: MediaItem, active: Boolean, onTap: () -> Unit) {
+internal fun VideoPage(item: MediaItem, active: Boolean, onTap: () -> Unit) {
     var playing by remember(item.key) { mutableStateOf(false) }
     LaunchedEffect(active) { if (!active) playing = false }
 

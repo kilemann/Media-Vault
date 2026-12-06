@@ -32,7 +32,11 @@ import androidx.compose.material.icons.filled.Attachment
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderZip
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.TableChart
@@ -57,7 +61,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
+import no.kilemann.mediavault.data.Thumb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -72,6 +80,8 @@ import no.kilemann.mediavault.data.FileSort
 import no.kilemann.mediavault.data.MediaViewModel
 
 fun fileIcon(kind: FileKind): ImageVector = when (kind) {
+    FileKind.IMAGE -> Icons.Filled.Image
+    FileKind.VIDEO -> Icons.Filled.Movie
     FileKind.PDF -> Icons.Filled.PictureAsPdf
     FileKind.AUDIO -> Icons.Filled.AudioFile
     FileKind.TEXT -> Icons.Filled.Code
@@ -102,7 +112,10 @@ fun FilesScreen(
         val keys = data.items.mapTo(HashSet()) { it.key }
         selected.keys.filter { it !in keys }.forEach { selected.remove(it) }
     }
-    BackHandler(enabled = selected.isNotEmpty()) { selected.clear() }
+    // Tilbake: først valg, så ut av Nedlastinger. Deretter tar AppRoot over (til Galleri).
+    BackHandler(enabled = selected.isNotEmpty() || filter.downloads) {
+        if (selected.isNotEmpty()) selected.clear() else vm.setDownloads(false)
+    }
 
     if (!access.allFiles) {
         Column(
@@ -148,6 +161,12 @@ fun FilesScreen(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
+            FilterChip(
+                selected = filter.downloads,
+                onClick = { vm.setDownloads(!filter.downloads) },
+                label = { Text("Nedlastinger") },
+                leadingIcon = { Icon(Icons.Filled.Download, null, Modifier.size(18.dp)) },
+            )
             FilterChip(selected = filter.category == null, onClick = { vm.setFileCategory(null) },
                 label = { Text("Alle (${data.total})") })
             FileCategory.entries.forEach { c ->
@@ -163,7 +182,7 @@ fun FilesScreen(
         Box(Modifier.weight(1f)) {
             if (data.items.isEmpty()) {
                 if (loading) CircularProgressIndicator(Modifier.align(Alignment.Center))
-                else Text("Ingen filer her", Modifier.align(Alignment.Center), color = Color.Gray)
+                else Text(if (filter.downloads) "Ingen filer i Nedlastinger" else "Ingen filer her", Modifier.align(Alignment.Center), color = Color.Gray)
             } else {
                 LazyColumn(Modifier.fillMaxSize()) {
                     items(data.items, key = { it.key }) { f ->
@@ -181,7 +200,12 @@ fun FilesScreen(
                             Box(
                                 Modifier.size(40.dp).background(Color(0xFF1F262E), RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center,
-                            ) { Icon(fileIcon(f.kind), null, tint = Gold) }
+                            ) {
+                                if (f.kind == FileKind.IMAGE || f.kind == FileKind.VIDEO) AsyncImage(
+                                    model = Thumb(f.uri), contentDescription = null, contentScale = ContentScale.Crop,
+                                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)),
+                                ) else Icon(fileIcon(f.kind), null, tint = Gold)
+                            }
                             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                 Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
@@ -190,6 +214,9 @@ fun FilesScreen(
                                 )
                             }
                             if (selected.isNotEmpty()) Checkbox(checked = isSel, onCheckedChange = { toggle(f) })
+                            else IconButton(onClick = { shareFiles(context, listOf(f)) }) {
+                                Icon(Icons.Filled.Share, "Del", tint = Color.Gray)
+                            }
                         }
                     }
                 }
