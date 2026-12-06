@@ -35,6 +35,15 @@ data class FileItem(
     )
 }
 
+/** Bilde/video fra galleriet som fil, så mappevisningen kan åpne og slette den som andre filer. */
+fun MediaItem.toFileItem(fullPath: String): FileItem {
+    val kind = FileTypes.kind(name, mime)
+    return FileItem(
+        key = key, uri = uri, path = fullPath, name = name, dir = dir, dateMs = dateMs, size = size,
+        mime = mime, kind = kind, category = FileTypes.category(kind, name),
+    )
+}
+
 object FileTypes {
     private val audioExt = setOf("mp3", "m4a", "aac", "ogg", "opus", "flac", "wav", "amr", "wma", "mid", "midi", "3ga")
     private val textExt = setOf(

@@ -87,7 +87,8 @@ class MediaRepository(private val context: Context) {
                 val date = if (taken > 0) taken else c.getLong(iMod) * 1000L
                 val base = if (isVideo) MediaStore.Video.Media.EXTERNAL_CONTENT_URI
                 else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-                c.getString(iData)?.let { paths.add(it) }
+                val dataPath = c.getString(iData)
+                dataPath?.let { paths.add(it) }
                 items += MediaItem(
                     key = "ms:$id",
                     uri = ContentUris.withAppendedId(base, id),
@@ -103,6 +104,7 @@ class MediaRepository(private val context: Context) {
                     isVideo = isVideo,
                     source = SourceClassifier.classify(rel, name, c.getString(iOwner)),
                     hidden = false,
+                    path = dataPath,
                 )
             }
         }

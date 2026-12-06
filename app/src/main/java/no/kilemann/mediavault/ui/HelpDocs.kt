@@ -43,6 +43,8 @@ val USER_GUIDE = """
 - Del-knappen på hver fil sender den videre med ett trykk
 - Filene åpnes i appen: PDF, lyd, tekst, Word/PowerPoint (tekst), Excel (tabell), ZIP/7z/TAR (innhold og «Pakk ut hit») og APK
 - «Åpne med annen app» ligger alltid i toppmenyen
+- «Mapper»: bla i lagringen som i Utforsker. Mapper øverst, sti-linje med ledd du kan trykke på, pil opp og tilbake-sveip ett nivå om gangen
+- I Mapper: sortering og «Vis skjulte filer» under sorteringsknappen. Hold inne på filer for å merke, dele eller slette
 
 ## Rydd
 - Duplikater: finner like filer. Den første i hver gruppe foreslås beholdt

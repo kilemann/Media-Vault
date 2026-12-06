@@ -2,6 +2,21 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.9.0] – 2026-12-06
+
+### Nytt
+- «Mapper» i Filer-fanen: bla i lagringen som i Windows Utforsker
+  - Detaljliste med mapper øverst, navn, størrelse/antall elementer og dato
+  - Sti-linje (brødsmuler) der hvert ledd kan trykkes, pil «opp ett nivå», tilbake-sveip går opp ett nivå
+  - Velg lagringsvolum (intern lagring, SD-kort, USB) når det finnes flere
+  - Sortering (navn, nyeste, største) og «Vis skjulte filer»
+  - Åpne filer i appen, del med ett trykk, hold inne for å merke flere og dele/slette
+- Mappevisningen bare leser. Sletting går gjennom samme bekreftelse og papirkurv som før;
+  filer Android ikke kan legge i papirkurven krever egen «Slett permanent»-bekreftelse
+
+### Endret
+- Sletting av en blanding av kjente og ukjente filer: de kjente går til papirkurven, resten spør om permanent sletting
+
 ## [0.8.1] – 2026-12-06
 
 ### Rettet

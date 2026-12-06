@@ -39,6 +39,8 @@ data class MediaItem(
     val isVideo: Boolean,
     val source: Source,
     val hidden: Boolean,
+    /** Full filsti (fra MediaStore `_data`), brukes av mappevisningen. */
+    val path: String? = null,
 ) {
     /** Modell til Coil: systemets thumbnail-cache for MediaStore, fil direkte for skjulte. */
     val thumbModel: Any get() = file ?: Thumb(uri)

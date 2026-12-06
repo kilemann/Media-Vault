@@ -103,6 +103,19 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
     private val filesRaw = MutableStateFlow<List<FileItem>>(emptyList())
     private var filesLoaded = false
     val allFiles: StateFlow<List<FileItem>> = filesRaw
+
+    /** Filsti → kjent element (med MediaStore-URI). Regnes bare ut mens mappevisningen er åpen. */
+    val pathIndex: StateFlow<Map<String, FileItem>> by lazy {
+        combine(allItems, filesRaw) { media, files ->
+            HashMap<String, FileItem>(media.size + files.size).apply {
+                for (m in media) {
+                    val p = m.path ?: m.file?.path ?: continue
+                    put(p, m.toFileItem(p))
+                }
+                for (f in files) put(f.path, f)
+            }
+        }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+    }
     val filesLoading = MutableStateFlow(false)
     val fileFilter = MutableStateFlow(FileFilter())
     val files: StateFlow<FilesData> =
@@ -286,9 +299,16 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
     /** Filer der papirkurv ikke var mulig. Brukeren må bekrefte permanent sletting (egen dialog). */
     val needsPermanentDelete = MutableStateFlow<List<FileItem>?>(null)
 
+    /**
+     * Filer kjent av MediaStore (content://) går til papirkurven via Androids dialog.
+     * Filer uten papirkurv-støtte (file://, eller avvist av Android) slettes IKKE her –
+     * de legges i [needsPermanentDelete] og krever egen bekreftelse.
+     */
     fun prepareDeleteFiles(items: List<FileItem>): IntentSender? {
-        val sender = repo.trashRequestFiles(items)
-        if (sender == null) needsPermanentDelete.value = items
+        val (indexed, plain) = items.partition { it.uri.scheme == "content" }
+        val sender = if (indexed.isEmpty()) null else repo.trashRequestFiles(indexed)
+        val permanent = plain + if (indexed.isNotEmpty() && sender == null) indexed else emptyList()
+        if (permanent.isNotEmpty()) needsPermanentDelete.value = permanent
         return sender
     }
 

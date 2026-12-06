@@ -51,13 +51,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -113,7 +117,8 @@ fun FilesScreen(
         selected.keys.filter { it !in keys }.forEach { selected.remove(it) }
     }
     // Tilbake: først valg, så ut av Nedlastinger. Deretter tar AppRoot over (til Galleri).
-    BackHandler(enabled = selected.isNotEmpty() || filter.downloads) {
+    var mode by rememberSaveable { mutableIntStateOf(0) } // 0 = Oversikt, 1 = Mapper
+    BackHandler(enabled = mode == 0 && (selected.isNotEmpty() || filter.downloads)) {
         if (selected.isNotEmpty()) selected.clear() else vm.setDownloads(false)
     }
 
@@ -137,6 +142,14 @@ fun FilesScreen(
     fun toggle(f: FileItem) { if (selected.remove(f.key) == null) selected[f.key] = f }
 
     Column(Modifier.fillMaxSize()) {
+        TabRow(selectedTabIndex = mode) {
+            Tab(selected = mode == 0, onClick = { mode = 0 }, text = { Text("Oversikt") })
+            Tab(selected = mode == 1, onClick = { mode = 1; selected.clear() }, text = { Text("Mapper") })
+        }
+        if (mode == 1) {
+            Box(Modifier.weight(1f)) { FolderBrowser(vm, onOpen, onDelete) }
+            return@Column
+        }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = filter.query,
