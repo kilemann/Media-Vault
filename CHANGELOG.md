@@ -2,6 +2,18 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.6.0] – 2026-12-06
+
+### Nytt
+- Ny fane «Nerd» med statistikk:
+  - Oversikt: antall og størrelse for bilder, videoer og filer, samlet videolengde, skjulte
+  - Lagring: hvor mye bilder/video, filer, apper/system og ledig plass tar
+  - Rekorder: eldste og nyeste, travleste dag, største bilde/video/fil, lengste video,
+    vanligste og høyeste oppløsning, snittstørrelse per bilde
+  - Formater for bilder, video og filer (antall og størrelse per filtype), filer per kategori
+  - Per kilde, per år, per ukedag og per klokkeslett
+- Statistikken regnes bare ut mens fanen er åpen
+
 ## [0.5.0] – 2026-12-06
 
 ### Nytt

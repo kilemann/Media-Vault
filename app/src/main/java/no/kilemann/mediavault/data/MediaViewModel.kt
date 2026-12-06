@@ -94,6 +94,7 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
     // Filer lastes først når Filer-fanen åpnes, deretter holdes de oppdatert som bildene.
     private val filesRaw = MutableStateFlow<List<FileItem>>(emptyList())
     private var filesLoaded = false
+    val allFiles: StateFlow<List<FileItem>> = filesRaw
     val filesLoading = MutableStateFlow(false)
     val fileFilter = MutableStateFlow(FileFilter())
     val files: StateFlow<FilesData> =

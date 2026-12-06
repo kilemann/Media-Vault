@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -82,7 +83,7 @@ import no.kilemann.mediavault.data.MediaViewModel
 import no.kilemann.mediavault.data.SortOrder
 import no.kilemann.mediavault.data.UpdateState
 
-private enum class Tab(val label: String) { GALLERY("Galleri"), SOURCES("Kilder"), FILES("Filer"), CLEANUP("Rydd") }
+private enum class Tab(val label: String) { GALLERY("Galleri"), SOURCES("Kilder"), FILES("Filer"), CLEANUP("Rydd"), STATS("Nerd") }
 
 private val mediaPermissions: Array<String> =
     if (Build.VERSION.SDK_INT >= 34) arrayOf(
@@ -226,6 +227,7 @@ fun AppRoot(vm: MediaViewModel) {
                                     Tab.SOURCES -> Icons.Filled.FolderSpecial
                                     Tab.FILES -> Icons.Filled.Folder
                                     Tab.CLEANUP -> Icons.Filled.CleaningServices
+                                    Tab.STATS -> Icons.Filled.Insights
                                 },
                                 null,
                             )
@@ -252,6 +254,7 @@ fun AppRoot(vm: MediaViewModel) {
                 Tab.SOURCES -> SourcesScreen(vm = vm, onPicked = { tab = Tab.GALLERY; cameFromSources = true })
                 Tab.FILES -> FilesScreen(vm = vm, onOpen = { openFile = it }, onDelete = { pendingFileDelete = it })
                 Tab.CLEANUP -> CleanupScreen(vm = vm, onDelete = requestDelete)
+                Tab.STATS -> StatsScreen(vm = vm)
             }
         }
     }
