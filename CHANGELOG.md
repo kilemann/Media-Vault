@@ -2,6 +2,11 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.11.1] – 2026-12-07
+
+### Rettet
+- Bygget for 0.11.0 feilet (to EXIF-konstanter finnes ikke i Androids egen ExifInterface). Samme innhold som 0.11.0
+
 ## [0.11.0] – 2026-12-07
 
 ### Nytt

@@ -51,10 +51,11 @@ object CameraInfoReader {
                 CameraInfo(
                     make = str(ExifInterface.TAG_MAKE),
                     model = str(ExifInterface.TAG_MODEL),
-                    lens = str(ExifInterface.TAG_LENS_MODEL),
+                    // Androids egen ExifInterface har ikke konstanter for disse; EXIF-navnene brukes direkte
+                    lens = str("LensModel"),
                     fNumber = dbl(ExifInterface.TAG_F_NUMBER),
                     exposureSec = dbl(ExifInterface.TAG_EXPOSURE_TIME),
-                    iso = int(ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY),
+                    iso = int("PhotographicSensitivity") ?: int(ExifInterface.TAG_ISO_SPEED_RATINGS),
                     focalMm = dbl(ExifInterface.TAG_FOCAL_LENGTH),
                     focal35 = int(ExifInterface.TAG_FOCAL_LENGTH_IN_35MM_FILM),
                     flash = e.getAttributeInt(ExifInterface.TAG_FLASH, -1).takeIf { it >= 0 }?.let { it and 1 == 1 },
