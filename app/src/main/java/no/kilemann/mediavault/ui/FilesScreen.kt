@@ -30,7 +30,9 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Attachment
 import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderZip
@@ -110,6 +112,8 @@ fun FilesScreen(
     val loading by vm.filesLoading.collectAsStateWithLifecycle()
     val selected = remember { mutableStateMapOf<String, FileItem>() }
     var sortMenu by remember { mutableStateOf(false) }
+    var infoFor by remember { mutableStateOf<List<FileItem>?>(null) }
+    infoFor?.let { FileInfoDialog(it) { infoFor = null } }
 
     LaunchedEffect(access.allFiles) { if (access.allFiles) vm.loadFilesIfNeeded() }
     LaunchedEffect(data.items) {
@@ -242,10 +246,12 @@ fun FilesScreen(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    IconButton(onClick = { selected.clear() }) { Icon(Icons.Filled.Close, "Fjern valg") }
                     Text(
                         "${selected.size} valgt · ${formatSize(selected.values.sumOf { it.size })}",
                         Modifier.weight(1f), fontWeight = FontWeight.Medium,
                     )
+                    IconButton(onClick = { infoFor = selected.values.toList() }) { Icon(Icons.Filled.Info, "Filinfo") }
                     OutlinedButton(onClick = { data.items.forEach { selected[it.key] = it } }) { Text("Alle") }
                     Spacer(Modifier.width(6.dp))
                     OutlinedButton(onClick = { shareFiles(context, selected.values.toList()) }) { Text("Del") }

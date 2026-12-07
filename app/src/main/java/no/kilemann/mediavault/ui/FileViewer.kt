@@ -47,6 +47,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -114,6 +115,8 @@ fun FileViewer(
     fullscreen: Boolean = true,
 ) {
     val context = LocalContext.current
+    var showInfo by remember { mutableStateOf(false) }
+    if (showInfo) FileInfoDialog(listOf(item)) { showInfo = false }
     Box(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
@@ -134,6 +137,7 @@ fun FileViewer(
                         fontSize = 11.sp, color = Color.Gray, maxLines = 1,
                     )
                 }
+                IconButton(onClick = { showInfo = true }) { Icon(Icons.Filled.Info, "Filinfo") }
                 IconButton(onClick = { shareFiles(context, listOf(item)) }) { Icon(Icons.Filled.Share, "Del") }
                 IconButton(onClick = { openWith(context, item) }) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, "Åpne med annen app")

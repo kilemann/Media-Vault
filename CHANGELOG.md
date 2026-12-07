@@ -2,6 +2,23 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.12.0] – 2026-12-07
+
+### Nytt
+- Filinfo: merk filer med langt trykk og trykk (i) i valglinja (Filer og Mapper), eller (i) øverst i en åpen fil
+  - Én fil: type, MIME-type, endelse, kategori, størrelse (også eksakt i byte), endret/opprettet/sist åpnet,
+    lagringsvolum, mappe, full sti, om den går til papirkurven eller slettes permanent
+  - Pluss det som finnes for typen: oppløsning og kamerainfo (bilder), lengde/oppløsning/bitrate (video),
+    lengde/artist/album (lyd), antall sider (PDF), innhold (arkiv)
+  - Flere filer: antall, total størrelse, antall mapper, eldste/nyeste og fordeling per type
+  - Teksten kan markeres og kopieres
+- Rydd: trykk på et bilde/video i Skjermbilder, Største og Duplikater for å se det i fullskjerm.
+  Sveip mellom dem og trykk «Merk» øverst for å merke for sletting
+- Rydd: merk direkte med sirkelen i hjørnet av ruta (eller langt trykk / avkrysning)
+
+### Endret
+- Valglinja i Filer og Mapper: X fjerner valg, (i) viser filinfo
+
 ## [0.11.1] – 2026-12-07
 
 ### Rettet

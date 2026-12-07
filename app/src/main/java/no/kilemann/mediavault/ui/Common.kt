@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -155,7 +156,13 @@ fun formatDate(ms: Long): String =
  * Én rute i rutenettet. [selected] = null betyr ikke i valgmodus.
  */
 @Composable
-fun MediaThumb(item: MediaItem, modifier: Modifier = Modifier, selected: Boolean? = null) {
+fun MediaThumb(
+    item: MediaItem,
+    modifier: Modifier = Modifier,
+    selected: Boolean? = null,
+    /** Hvis satt: trykk på sirkelen i hjørnet merker/avmerker (resten av ruta kan da åpne bildet). */
+    onToggle: (() -> Unit)? = null,
+) {
     Box(modifier.aspectRatio(1f).padding(1.dp)) {
         AsyncImage(
             model = item.thumbModel,
@@ -184,12 +191,19 @@ fun MediaThumb(item: MediaItem, modifier: Modifier = Modifier, selected: Boolean
         }
         if (selected != null) {
             if (selected) Box(Modifier.fillMaxSize().background(Gold.copy(alpha = 0.33f)))
-            Icon(
-                if (selected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
-                null,
-                Modifier.align(Alignment.TopEnd).padding(4.dp).size(22.dp),
-                tint = if (selected) Gold else Color.White,
-            )
+            Box(
+                Modifier.align(Alignment.TopEnd).size(44.dp)
+                    .then(if (onToggle != null) Modifier.clickable(onClick = onToggle) else Modifier),
+                contentAlignment = Alignment.TopEnd,
+            ) {
+                Icon(
+                    if (selected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+                    if (selected) "Merket" else "Merk",
+                    Modifier.padding(4.dp).size(22.dp)
+                        .background(Color(0x55000000), androidx.compose.foundation.shape.CircleShape),
+                    tint = if (selected) Gold else Color.White,
+                )
+            }
         }
     }
 }

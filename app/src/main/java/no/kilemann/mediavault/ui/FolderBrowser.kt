@@ -31,6 +31,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
@@ -125,6 +127,8 @@ fun FolderBrowser(vm: MediaViewModel, onOpen: (FileItem) -> Unit, onDelete: (Lis
     val media by vm.allItems.collectAsStateWithLifecycle()
     val selected = remember { mutableStateMapOf<String, FileItem>() }
     val listState = rememberLazyListState()
+    var infoFor by remember { mutableStateOf<List<FileItem>?>(null) }
+    infoFor?.let { FileInfoDialog(it) { infoFor = null } }
 
     val listing by produceState<Listing?>(null, path, sort, showHidden, files, media) {
         val p = path
@@ -251,12 +255,12 @@ fun FolderBrowser(vm: MediaViewModel, onOpen: (FileItem) -> Unit, onDelete: (Lis
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    IconButton(onClick = { selected.clear() }) { Icon(Icons.Filled.Close, "Fjern valg") }
                     Text(
                         "${selected.size} valgt · ${formatSize(selected.values.sumOf { it.size })}",
                         Modifier.weight(1f), fontWeight = FontWeight.Medium,
                     )
-                    OutlinedButton(onClick = { selected.clear() }) { Text("Fjern") }
-                    Spacer(Modifier.width(6.dp))
+                    IconButton(onClick = { infoFor = selected.values.toList() }) { Icon(Icons.Filled.Info, "Filinfo") }
                     OutlinedButton(onClick = { shareFiles(context, selected.values.toList()) }) { Text("Del") }
                     Spacer(Modifier.width(6.dp))
                     Button(onClick = { onDelete(selected.values.toList()) }) { Text("Slett") }

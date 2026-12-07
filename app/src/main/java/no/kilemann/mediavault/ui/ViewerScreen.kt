@@ -22,7 +22,9 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Share
@@ -74,6 +76,9 @@ fun ViewerScreen(
     startIndex: Int,
     onClose: () -> Unit,
     onDelete: (MediaItem) -> Unit,
+    /** Fra Rydd: vis «Merk for sletting» i stedet for Slett. */
+    isMarked: ((MediaItem) -> Boolean)? = null,
+    onToggleMark: ((MediaItem) -> Unit)? = null,
 ) {
     if (items.isEmpty()) {
         LaunchedEffect(Unit) { onClose() }
@@ -122,8 +127,19 @@ fun ViewerScreen(
                 IconButton(onClick = { shareItem(context, current) }) {
                     Icon(Icons.Filled.Share, "Del", tint = Color.White)
                 }
-                IconButton(onClick = { onDelete(current) }) {
-                    Icon(Icons.Filled.Delete, "Slett", tint = Color.White)
+                if (onToggleMark != null && isMarked != null) {
+                    val marked = isMarked(current)
+                    TextButton(onClick = { onToggleMark(current) }) {
+                        Icon(
+                            if (marked) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
+                            null, tint = if (marked) Gold else Color.White,
+                        )
+                        Text(if (marked) " Merket" else " Merk", color = if (marked) Gold else Color.White)
+                    }
+                } else {
+                    IconButton(onClick = { onDelete(current) }) {
+                        Icon(Icons.Filled.Delete, "Slett", tint = Color.White)
+                    }
                 }
             }
         }

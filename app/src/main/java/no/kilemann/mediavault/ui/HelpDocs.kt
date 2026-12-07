@@ -42,6 +42,7 @@ val USER_GUIDE = """
 - Dokumenter, lyd, arkiver, APK og annet. Krever «Tilgang til alle filer»
 - «Nedlastinger» viser alt i Download-mappa, også bilder og video
 - Del-knappen på hver fil sender den videre med ett trykk
+- Filinfo: hold inne på en fil for å merke den, og trykk (i) nederst. Viser type, størrelse, hvor den er lagret, datoer og mer (lengde, oppløsning, sider, kamerainfo). Flere filer gir et sammendrag. (i) finnes også øverst når en fil er åpen
 - PDF (Android 15+): «Søk» med utheving og pil til neste/forrige treff, «Tekst på siden» for å markere og kopiere, trykk på lenker for å åpne dem, og passordbeskyttede PDF-er (passordet lagres ikke)
 - Filene åpnes i appen: PDF, lyd, tekst, Word/PowerPoint (tekst), Excel (tabell), ZIP/7z/TAR (innhold og «Pakk ut hit») og APK
 - «Åpne med annen app» ligger alltid i toppmenyen
@@ -49,6 +50,8 @@ val USER_GUIDE = """
 - I Mapper: sortering og «Vis skjulte filer» under sorteringsknappen. Hold inne på filer for å merke, dele eller slette
 
 ## Rydd
+- Trykk på et bilde for å se det i fullskjerm. Sveip for neste, og trykk «Merk» øverst for å merke for sletting
+- Merk direkte med sirkelen i hjørnet, avkrysningen eller langt trykk
 - Duplikater: finner like filer. Den første i hver gruppe foreslås beholdt
 - Største: de største filene først
 - Skjermbilder: eldste først, med «Eldre enn 30 d»

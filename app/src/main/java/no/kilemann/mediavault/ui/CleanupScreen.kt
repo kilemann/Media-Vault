@@ -1,7 +1,15 @@
+@file:OptIn(ExperimentalFoundationApi::class)
+
 package no.kilemann.mediavault.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,6 +78,25 @@ fun CleanupScreen(vm: MediaViewModel, onDelete: (List<MediaItem>) -> Unit) {
     // Tilbake fjerner valgene først; uten valg går tilbake til Galleri (håndteres i AppRoot).
     BackHandler(enabled = selected.isNotEmpty()) { selected.clear() }
 
+    // Fullskjerm: se bildet før du bestemmer deg; «Merk» i toppmenyen merker for sletting
+    var viewer by remember { mutableStateOf<Pair<List<MediaItem>, Int>?>(null) }
+    val open: (List<MediaItem>, Int) -> Unit = { list, i -> viewer = list to i }
+    viewer?.let { (list, start) ->
+        Dialog(
+            onDismissRequest = { viewer = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            ViewerScreen(
+                items = list,
+                startIndex = start,
+                onClose = { viewer = null },
+                onDelete = {},
+                isMarked = { selected.containsKey(it.key) },
+                onToggleMark = { m -> if (selected.remove(m.key) == null) selected[m.key] = m },
+            )
+        }
+    }
+
     fun toggle(m: MediaItem) {
         if (selected.containsKey(m.key)) selected.remove(m.key) else selected[m.key] = m
     }
@@ -82,9 +109,9 @@ fun CleanupScreen(vm: MediaViewModel, onDelete: (List<MediaItem>) -> Unit) {
         }
         Box(Modifier.weight(1f)) {
             when (tab) {
-                CleanTab.DUPLICATES -> DuplicatesTab(vm, all, selected, ::toggle)
-                CleanTab.LARGEST -> LargestTab(all, selected, ::toggle)
-                CleanTab.SCREENSHOTS -> ScreenshotsTab(all, selected, ::toggle)
+                CleanTab.DUPLICATES -> DuplicatesTab(vm, all, selected, ::toggle, open)
+                CleanTab.LARGEST -> LargestTab(all, selected, ::toggle, open)
+                CleanTab.SCREENSHOTS -> ScreenshotsTab(all, selected, ::toggle, open)
             }
         }
         if (selected.isNotEmpty()) {
@@ -114,6 +141,7 @@ private fun DuplicatesTab(
     all: List<MediaItem>,
     selected: MutableMap<String, MediaItem>,
     toggle: (MediaItem) -> Unit,
+    open: (List<MediaItem>, Int) -> Unit,
 ) {
     val state by vm.dupState.collectAsStateWithLifecycle()
     when (val s = state) {
@@ -170,7 +198,7 @@ private fun DuplicatesTab(
                             OutlinedButton(onClick = vm::startDuplicateScan) { Text("Søk på nytt") }
                         }
                         Text(
-                            "Den første i hver gruppe foreslås beholdt (kamera og eldste først).",
+                            "Den første i hver gruppe foreslås beholdt (kamera og eldste først). Trykk for fullskjerm, sirkelen merker.",
                             fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 6.dp),
                         )
                     }
@@ -186,8 +214,12 @@ private fun DuplicatesTab(
                                 Column(Modifier.width(110.dp)) {
                                     MediaThumb(
                                         m,
-                                        Modifier.size(110.dp).clickable { toggle(m) },
+                                        Modifier.size(110.dp).combinedClickable(
+                                            onClick = { open(g, i) },
+                                            onLongClick = { toggle(m) },
+                                        ),
                                         selected = selected.containsKey(m.key),
+                                        onToggle = { toggle(m) },
                                     )
                                     Text(
                                         (if (i == 0) "Behold · " else "") + m.source.label,
@@ -211,12 +243,20 @@ private fun DuplicatesTab(
 }
 
 @Composable
-private fun LargestTab(all: List<MediaItem>, selected: Map<String, MediaItem>, toggle: (MediaItem) -> Unit) {
+private fun LargestTab(
+    all: List<MediaItem>,
+    selected: Map<String, MediaItem>,
+    toggle: (MediaItem) -> Unit,
+    open: (List<MediaItem>, Int) -> Unit,
+) {
     val largest = remember(all) { all.sortedByDescending { it.size }.take(300) }
     LazyColumn(Modifier.fillMaxSize()) {
-        items(largest, key = { it.key }) { m ->
+        item { CleanupHint() }
+        itemsIndexed(largest, key = { _, m -> m.key }) { i, m ->
             Row(
-                Modifier.fillMaxWidth().clickable { toggle(m) }.padding(horizontal = 12.dp, vertical = 4.dp),
+                Modifier.fillMaxWidth()
+                    .combinedClickable(onClick = { open(largest, i) }, onLongClick = { toggle(m) })
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 MediaThumb(m, Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)))
@@ -234,7 +274,12 @@ private fun LargestTab(all: List<MediaItem>, selected: Map<String, MediaItem>, t
 }
 
 @Composable
-private fun ScreenshotsTab(all: List<MediaItem>, selected: MutableMap<String, MediaItem>, toggle: (MediaItem) -> Unit) {
+private fun ScreenshotsTab(
+    all: List<MediaItem>,
+    selected: MutableMap<String, MediaItem>,
+    toggle: (MediaItem) -> Unit,
+    open: (List<MediaItem>, Int) -> Unit,
+) {
     val shots = remember(all) {
         all.filter { it.source == Source.SCREENSHOTS || it.source == Source.SCREEN_RECORDINGS }.sortedBy { it.dateMs }
     }
@@ -252,13 +297,26 @@ private fun ScreenshotsTab(all: List<MediaItem>, selected: MutableMap<String, Me
             Text("${shots.size} stk", fontSize = 12.sp, color = Color.Gray)
         }
         Text(
-            "Eldste først",
+            "Eldste først · trykk for fullskjerm, trykk på sirkelen for å merke",
             fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(start = 10.dp, bottom = 4.dp),
         )
         LazyVerticalGrid(columns = GridCells.Adaptive(96.dp), modifier = Modifier.fillMaxSize()) {
-            items(shots, key = { it.key }) { m ->
-                MediaThumb(m, Modifier.clickable { toggle(m) }, selected = selected.containsKey(m.key))
+            gridItemsIndexed(shots, key = { _, m -> m.key }) { i, m ->
+                MediaThumb(
+                    m,
+                    Modifier.combinedClickable(onClick = { open(shots, i) }, onLongClick = { toggle(m) }),
+                    selected = selected.containsKey(m.key),
+                    onToggle = { toggle(m) },
+                )
             }
         }
     }
+}
+
+@Composable
+private fun CleanupHint() {
+    Text(
+        "Trykk for å se i fullskjerm, hold inne eller bruk avkrysningen for å merke",
+        fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+    )
 }
