@@ -5,8 +5,8 @@ plugins {
 }
 
 // Versjon: oppdater begge ved hver release, og skriv i CHANGELOG.md
-val appVersionName = "0.10.0"
-val appVersionCode = 14
+val appVersionName = "0.11.0"
+val appVersionCode = 15
 
 android {
     namespace = "no.kilemann.mediavault"
@@ -62,6 +62,10 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions {
+        // Android-klasser som ikke er tilgjengelige i JVM-tester gir standardverdier i stedet for krasj
+        unitTests.isReturnDefaultValues = true
+    }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
@@ -97,4 +101,7 @@ dependencies {
     // Arkiver: TAR og 7z (ZIP bruker Javas innebygde støtte)
     implementation("org.apache.commons:commons-compress:1.27.1")
     implementation("org.tukaani:xz:1.10")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("net.sf.kxml:kxml2:2.3.0") // XML-parser for testene (samme API som Androids)
 }

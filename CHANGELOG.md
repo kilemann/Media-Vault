@@ -2,6 +2,23 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.11.0] – 2026-12-07
+
+### Nytt
+- PDF (med Androids innebygde PDF-motor, Android 15 eller nyere):
+  - Søk i hele dokumentet med uthevede treff og pil til neste/forrige
+  - «Tekst på siden»: marker og kopier tekst, eller «Kopier alt»
+  - Trykk på lenker i PDF-en for å åpne dem
+  - Passordbeskyttede PDF-er kan åpnes (passordet lagres ikke)
+- Kamerainfo (EXIF, Androids innebygde leser):
+  - I bildedetaljene (i): kamera, objektiv, blender, lukkertid, ISO, brennvidde og blits
+  - I Nerd: «Les kamerainfo» gir oversikt over kameraer, objektiver, brennvidde, blender og ISO
+- Automatiske tester som kjører i hvert bygg: filtyper, kilder, versjonssammenligning,
+  Word/Excel/PowerPoint/OpenDocument-leseren, arkivlisting, utpakking og beskyttelse mot «zip slip»
+
+### Endret
+- Filsikkerhetssjekken ser også etter EXIF-lagring og PDF-redigering (ingen av dem brukes)
+
 ## [0.10.0] – 2026-12-06
 
 ### Nytt

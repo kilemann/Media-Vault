@@ -12,9 +12,12 @@ import java.util.zip.ZipFile
  */
 object OfficeText {
 
+    /** Lager XML-parseren. I appen Androids egen; testene bytter den ut. */
+    var parserFactory: () -> XmlPullParser = { Xml.newPullParser() }
+
     data class Sheet(val name: String, val rows: List<List<String>>)
 
-    private fun parser(input: InputStream): XmlPullParser = Xml.newPullParser().apply {
+    private fun parser(input: InputStream): XmlPullParser = parserFactory().apply {
         setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
         setInput(input, null)
     }

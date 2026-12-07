@@ -16,7 +16,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import no.kilemann.mediavault.data.CameraScan
 import no.kilemann.mediavault.data.MediaViewModel
 import no.kilemann.mediavault.data.StatRow
 import no.kilemann.mediavault.data.Stats
@@ -73,6 +77,7 @@ fun StatsScreen(vm: MediaViewModel) {
         item { Overview(s) }
         if (s.storageTotal > 0) item { Storage(s) }
         item { Records(s) }
+        item { CameraCard(vm) }
         item { RowsCard("Bildeformater", s.imageFormats) }
         if (s.videoFormats.isNotEmpty()) item { RowsCard("Videoformater", s.videoFormats) }
         if (s.filesKnown && s.fileCategories.isNotEmpty()) item { RowsCard("Filer per kategori", s.fileCategories) }
@@ -170,7 +175,12 @@ private fun Records(s: Stats) = StatCard("Rekorder") {
 }
 
 @Composable
-private fun RowsCard(title: String, rows: List<StatRow>, sortByCount: Boolean = true) = StatCard(title) {
+private fun RowsCard(
+    title: String,
+    rows: List<StatRow>,
+    sortByCount: Boolean = true,
+    showBytes: Boolean = true,
+) = StatCard(title) {
     if (rows.isEmpty()) {
         Text("Ingen", color = Color.Gray, fontSize = 13.sp)
         return@StatCard
@@ -187,8 +197,9 @@ private fun RowsCard(title: String, rows: List<StatRow>, sortByCount: Boolean = 
                 )
             }
             Text(
-                "${n(r.count)} · ${formatSize(r.bytes)}", fontSize = 12.sp, fontFamily = FontFamily.Monospace,
-                modifier = Modifier.width(132.dp).padding(start = 8.dp),
+                if (showBytes) "${n(r.count)} · ${formatSize(r.bytes)}" else n(r.count),
+                fontSize = 12.sp, fontFamily = FontFamily.Monospace,
+                modifier = Modifier.width(if (showBytes) 132.dp else 64.dp).padding(start = 8.dp),
             )
         }
     }
@@ -215,4 +226,43 @@ private fun BarsCard(title: String, labels: List<String>, values: IntArray) = St
         "Flest: ${labels[best].ifEmpty { "%02d".format(best) }}${if (labels.size == 24) ":00" else ""} (${n(values[best])})",
         fontSize = 12.sp, color = Color.Gray,
     )
+}
+
+@Composable
+private fun CameraCard(vm: MediaViewModel) {
+    val scan by vm.cameraScan.collectAsStateWithLifecycle()
+    when (val c = scan) {
+        is CameraScan.Idle -> StatCard("Kamerainfo") {
+            Text(
+                "Leser kamera, objektiv, ISO, blender og brennvidde fra bildene (EXIF). " +
+                    "Kan ta et minutt med mange bilder, og kjøres bare når du trykker.",
+                fontSize = 13.sp, color = Color.Gray,
+            )
+            Button(onClick = vm::startCameraScan) { Text("Les kamerainfo") }
+        }
+        is CameraScan.Running -> StatCard("Kamerainfo") {
+            LinearProgressIndicator(
+                progress = { if (c.total == 0) 0f else c.done / c.total.toFloat() },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text("Leser ${n(c.done)} av ${n(c.total)} bilder", fontSize = 13.sp)
+            OutlinedButton(onClick = vm::cancelCameraScan) { Text("Avbryt") }
+        }
+        is CameraScan.Done -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val st = c.stats
+            StatCard("Kamerainfo") {
+                Text(
+                    "${n(st.withExif)} av ${n(st.scanned)} bilder har kamerainfo" +
+                        if (st.flashUsed > 0) " · blits brukt på ${n(st.flashUsed)}" else "",
+                    fontSize = 13.sp,
+                )
+                OutlinedButton(onClick = vm::startCameraScan) { Text("Les på nytt") }
+            }
+            if (st.cameras.isNotEmpty()) RowsCard("Kameraer", st.cameras, showBytes = false)
+            if (st.lenses.isNotEmpty()) RowsCard("Objektiver (topp 10)", st.lenses, showBytes = false)
+            if (st.focal.isNotEmpty()) RowsCard("Brennvidde (35 mm-format)", st.focal, sortByCount = false, showBytes = false)
+            if (st.apertures.isNotEmpty()) RowsCard("Blender (topp 10)", st.apertures, showBytes = false)
+            if (st.iso.isNotEmpty()) RowsCard("ISO", st.iso, sortByCount = false, showBytes = false)
+        }
+    }
 }

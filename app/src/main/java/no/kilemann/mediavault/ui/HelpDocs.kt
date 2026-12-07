@@ -42,6 +42,7 @@ val USER_GUIDE = """
 - Dokumenter, lyd, arkiver, APK og annet. Krever «Tilgang til alle filer»
 - «Nedlastinger» viser alt i Download-mappa, også bilder og video
 - Del-knappen på hver fil sender den videre med ett trykk
+- PDF (Android 15+): «Søk» med utheving og pil til neste/forrige treff, «Tekst på siden» for å markere og kopiere, trykk på lenker for å åpne dem, og passordbeskyttede PDF-er (passordet lagres ikke)
 - Filene åpnes i appen: PDF, lyd, tekst, Word/PowerPoint (tekst), Excel (tabell), ZIP/7z/TAR (innhold og «Pakk ut hit») og APK
 - «Åpne med annen app» ligger alltid i toppmenyen
 - «Mapper»: bla i lagringen som i Utforsker. Mapper øverst, sti-linje med ledd du kan trykke på, pil opp og tilbake-sveip ett nivå om gangen
@@ -54,6 +55,8 @@ val USER_GUIDE = """
 
 ## Nerd
 - Statistikk: antall, formater, lagring, rekorder og når du tar bilder
+- «Les kamerainfo»: kameraer, objektiver, brennvidde, blender og ISO fra bildene. Kjøres bare når du trykker
+- Kamerainfo for ett bilde: åpne bildet og trykk (i) øverst
 
 ## Nettbrett
 - Menyen ligger på venstre side når skjermen er bred

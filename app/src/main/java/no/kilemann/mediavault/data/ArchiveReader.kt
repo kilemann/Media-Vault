@@ -1,7 +1,5 @@
 package no.kilemann.mediavault.data
 
-import android.content.Context
-import android.media.MediaScannerConnection
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import org.apache.commons.compress.archivers.sevenz.SevenZFile
@@ -67,7 +65,10 @@ object ArchiveReader {
      * Pakker ut til en ny mappe ved siden av arkivet («navn» eller «navn (2)» …).
      * Beskytter mot «zip slip» (stier som prøver å skrive utenfor mappa).
      */
-    suspend fun extract(context: Context, file: File, kind: FileKind, onProgress: (Int) -> Unit): File {
+    /** Resultat av utpakking: den nye mappa og alle filene som ble skrevet (for MediaScanner). */
+    class Extracted(val dir: File, val files: List<String>)
+
+    suspend fun extract(file: File, kind: FileKind, onProgress: (Int) -> Unit): Extracted {
         val job = currentCoroutineContext()[Job]
         val base = file.name.removeSuffix(".tar.gz").substringBeforeLast('.')
         var target = File(file.parentFile, base)
@@ -90,7 +91,6 @@ object ArchiveReader {
             }
             true
         }
-        if (written.isNotEmpty()) MediaScannerConnection.scanFile(context, written.toTypedArray(), null, null)
-        return target
+        return Extracted(target, written)
     }
 }

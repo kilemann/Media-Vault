@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.Settings
@@ -175,97 +176,6 @@ private fun Message(text: String, item: FileItem? = null) {
 
 @Composable
 private fun Loading() = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-
-// ---------------- PDF ----------------
-
-@Composable
-private fun PdfView(item: FileItem) {
-    val context = LocalContext.current
-    val holder = remember(item.key) {
-        runCatching {
-            val pfd = context.contentResolver.openFileDescriptor(item.uri, "r")
-                ?: ParcelFileDescriptor.open(item.file, ParcelFileDescriptor.MODE_READ_ONLY)
-            pfd to PdfRenderer(pfd)
-        }
-    }
-    DisposableEffect(holder) {
-        onDispose { holder.getOrNull()?.let { (pfd, r) -> runCatching { r.close() }; runCatching { pfd.close() } } }
-    }
-    val renderer = holder.getOrNull()?.second
-    if (renderer == null) {
-        Message("Kan ikke åpne PDF-en (den kan være passordbeskyttet eller skadet).", item)
-        return
-    }
-    val mutex = remember { Mutex() }
-    val listState = rememberLazyListState()
-    var scale by remember { mutableFloatStateOf(1f) }
-    var offsetX by remember { mutableFloatStateOf(0f) }
-
-    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(Color(0xFF2A2F35))) {
-        val widthPx = constraints.maxWidth
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxSize()
-                .pointerInput(Unit) {
-                    detectTapGestures(onDoubleTap = {
-                        if (scale > 1f) { scale = 1f; offsetX = 0f } else scale = 2.5f
-                    })
-                }
-                .pointerInput(Unit) {
-                    // Klyp for zoom. Når zoomet: én finger panorerer sideveis og blar opp/ned.
-                    awaitEachGesture {
-                        // Initial-pass: vi ser bevegelsen før LazyColumn sin egen rulling.
-                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        do {
-                            val ev = awaitPointerEvent(PointerEventPass.Initial)
-                            val fingers = ev.changes.count { it.pressed }
-                            if (fingers > 1 || scale > 1f) {
-                                val pan = ev.calculatePan()
-                                scale = (scale * ev.calculateZoom()).coerceIn(1f, 5f)
-                                val maxX = widthPx * (scale - 1f) / 2f
-                                offsetX = if (scale <= 1f) 0f else (offsetX + pan.x).coerceIn(-maxX, maxX)
-                                if (scale > 1f) listState.dispatchRawDelta(-pan.y / scale)
-                                ev.changes.forEach { if (it.positionChanged()) it.consume() }
-                            }
-                        } while (ev.changes.any { it.pressed })
-                    }
-                }
-                .graphicsLayer { scaleX = scale; scaleY = scale; translationX = offsetX },
-        ) {
-            items(renderer.pageCount) { i -> PdfPage(renderer, mutex, i, widthPx) }
-        }
-        Text(
-            "Side ${listState.firstVisibleItemIndex + 1} av ${renderer.pageCount}",
-            fontSize = 12.sp, color = Color.White,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
-                .background(Color(0x99000000), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
-        )
-    }
-}
-
-@Composable
-private fun PdfPage(renderer: PdfRenderer, mutex: Mutex, index: Int, widthPx: Int) {
-    val bmp by produceState<Bitmap?>(null, index, widthPx) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                mutex.withLock {
-                    renderer.openPage(index).use { p ->
-                        val w = (widthPx * 1.5f).toInt().coerceAtMost(2400)
-                        val h = (w.toFloat() * p.height / p.width).toInt()
-                        Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
-                            it.eraseColor(android.graphics.Color.WHITE)
-                            p.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        }
-                    }
-                }
-            }.getOrNull()
-        }
-    }
-    val ratio = bmp?.let { it.width.toFloat() / it.height } ?: 0.707f
-    Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).aspectRatio(ratio).background(Color.White)) {
-        bmp?.let { Image(it.asImageBitmap(), "Side ${index + 1}", Modifier.fillMaxSize()) }
-    }
-}
 
 // ---------------- Lyd ----------------
 
@@ -454,7 +364,11 @@ private fun ArchiveView(item: FileItem, onChanged: () -> Unit) {
                     extracting = true
                     scope.launch {
                         val res = withContext(Dispatchers.IO) {
-                            runCatching { ArchiveReader.extract(context, item.file, item.kind) { extracted = it } }
+                            runCatching {
+                                ArchiveReader.extract(item.file, item.kind) { extracted = it }.also { x ->
+                                    if (x.files.isNotEmpty()) MediaScannerConnection.scanFile(context, x.files.toTypedArray(), null, null)
+                                }.dir
+                            }
                         }
                         extracting = false
                         Toast.makeText(

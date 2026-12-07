@@ -37,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,7 +62,11 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import no.kilemann.mediavault.data.CameraInfoReader
 import no.kilemann.mediavault.data.MediaItem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.ui.text.font.FontWeight
 
 @Composable
 fun ViewerScreen(
@@ -137,6 +142,17 @@ fun ViewerScreen(
                     if (m.width > 0) Text("Oppløsning: ${m.width} × ${m.height}")
                     if (m.durationMs > 0) Text("Lengde: ${formatDuration(m.durationMs)}")
                     Text("Type: ${m.mime}")
+                    val cam by produceState<List<Pair<String, String>>?>(null, m.key) {
+                        value = withContext(Dispatchers.IO) {
+                            CameraInfoReader.read(context, m)?.let { CameraInfoReader.lines(it) } ?: emptyList()
+                        }
+                    }
+                    if (!m.isVideo) {
+                        cam?.takeIf { it.isNotEmpty() }?.let { lines ->
+                            Text("Kamera", fontWeight = FontWeight.SemiBold, color = Gold, modifier = Modifier.padding(top = 8.dp))
+                            lines.forEach { (k, v) -> Text("$k: $v") }
+                        }
+                    }
                 }
             },
             confirmButton = { TextButton(onClick = { info = null }) { Text("Lukk") } },

@@ -68,6 +68,12 @@ data class AccessState(
     val allFiles: Boolean = false,
 )
 
+sealed interface CameraScan {
+    data object Idle : CameraScan
+    data class Running(val done: Int, val total: Int) : CameraScan
+    data class Done(val stats: CameraStats) : CameraScan
+}
+
 sealed interface DupState {
     data object Idle : DupState
     data class Running(val done: Int, val total: Int) : DupState
@@ -252,6 +258,33 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
             entries += GridEntry.Cell(m, i)
         }
         return GalleryData(sorted, entries)
+    }
+
+    // ---------- Kamerainfo (EXIF) for Nerd-fanen ----------
+
+    val cameraScan = MutableStateFlow<CameraScan>(CameraScan.Idle)
+    private var cameraJob: Job? = null
+
+    /** Leser EXIF for alle bilder (ikke skjermbilder). Bare når du trykker – kan ta litt tid. */
+    fun startCameraScan() {
+        cameraJob?.cancel()
+        val images = allItems.value.filter {
+            !it.isVideo && it.source != Source.SCREENSHOTS && it.source != Source.SCREEN_RECORDINGS
+        }
+        cameraScan.value = CameraScan.Running(0, images.size)
+        cameraJob = viewModelScope.launch(Dispatchers.IO) {
+            var last = 0L
+            val stats = CameraStatsCalculator.scan(getApplication(), images) { done, total ->
+                val now = System.currentTimeMillis()
+                if (now - last > 200 || done == total) { last = now; cameraScan.value = CameraScan.Running(done, total) }
+            }
+            cameraScan.value = CameraScan.Done(stats)
+        }
+    }
+
+    fun cancelCameraScan() {
+        cameraJob?.cancel()
+        cameraScan.value = CameraScan.Idle
     }
 
     // ---------- Duplikater ----------

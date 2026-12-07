@@ -13,6 +13,20 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
+object Versions {
+    /** true hvis [remote] er nyere enn [local] (MAJOR.MINOR.PATCH, ev. med «v» foran). */
+    fun isNewer(remote: String, local: String): Boolean {
+        val r = remote.removePrefix("v").split('.').map { it.toIntOrNull() ?: 0 }
+        val l = local.removePrefix("v").split('.').map { it.toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(r.size, l.size)) {
+            val a = r.getOrElse(i) { 0 }
+            val b = l.getOrElse(i) { 0 }
+            if (a != b) return a > b
+        }
+        return false
+    }
+}
+
 data class ReleaseInfo(val version: String, val apkUrl: String, val notes: String, val size: Long)
 
 sealed interface UpdateState {
@@ -72,17 +86,7 @@ class Updater(private val context: Context) {
         }
     }
 
-    /** true hvis [remote] er nyere enn [local] (MAJOR.MINOR.PATCH). */
-    fun isNewer(remote: String, local: String): Boolean {
-        val r = remote.split('.').map { it.toIntOrNull() ?: 0 }
-        val l = local.split('.').map { it.toIntOrNull() ?: 0 }
-        for (i in 0 until maxOf(r.size, l.size)) {
-            val a = r.getOrElse(i) { 0 }
-            val b = l.getOrElse(i) { 0 }
-            if (a != b) return a > b
-        }
-        return false
-    }
+    fun isNewer(remote: String, local: String): Boolean = Versions.isNewer(remote, local)
 
     suspend fun download(info: ReleaseInfo, onProgress: (Float) -> Unit): File {
         val target = File(context.cacheDir, "update.apk")
