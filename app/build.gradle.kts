@@ -5,8 +5,8 @@ plugins {
 }
 
 // Versjon: oppdater begge ved hver release, og skriv i CHANGELOG.md
-val appVersionName = "0.12.0"
-val appVersionCode = 17
+val appVersionName = "0.12.1"
+val appVersionCode = 18
 
 android {
     namespace = "no.kilemann.mediavault"

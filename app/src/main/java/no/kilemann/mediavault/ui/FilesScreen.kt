@@ -121,7 +121,7 @@ fun FilesScreen(
         selected.keys.filter { it !in keys }.forEach { selected.remove(it) }
     }
     // Tilbake: først valg, så ut av Nedlastinger. Deretter tar AppRoot over (til Galleri).
-    var mode by rememberSaveable { mutableIntStateOf(0) } // 0 = Oversikt, 1 = Mapper
+    var mode by rememberSaveable { mutableIntStateOf(1) } // 0 = Oversikt, 1 = Mapper (Mapper åpnes først)
     BackHandler(enabled = mode == 0 && (selected.isNotEmpty() || filter.downloads)) {
         if (selected.isNotEmpty()) selected.clear() else vm.setDownloads(false)
     }
@@ -146,9 +146,10 @@ fun FilesScreen(
     fun toggle(f: FileItem) { if (selected.remove(f.key) == null) selected[f.key] = f }
 
     Column(Modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = mode) {
-            Tab(selected = mode == 0, onClick = { mode = 0 }, text = { Text("Oversikt") })
+        // Mapper først, så Oversikt (alle filer i én liste)
+        TabRow(selectedTabIndex = if (mode == 1) 0 else 1) {
             Tab(selected = mode == 1, onClick = { mode = 1; selected.clear() }, text = { Text("Mapper") })
+            Tab(selected = mode == 0, onClick = { mode = 0 }, text = { Text("Oversikt") })
         }
         if (mode == 1) {
             Box(Modifier.weight(1f)) { FolderBrowser(vm, onOpen, onDelete) }

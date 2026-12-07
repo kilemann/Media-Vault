@@ -46,6 +46,7 @@ val USER_GUIDE = """
 - PDF (Android 15+): «Søk» med utheving og pil til neste/forrige treff, «Tekst på siden» for å markere og kopiere, trykk på lenker for å åpne dem, og passordbeskyttede PDF-er (passordet lagres ikke)
 - Filene åpnes i appen: PDF, lyd, tekst, Word/PowerPoint (tekst), Excel (tabell), ZIP/7z/TAR (innhold og «Pakk ut hit») og APK
 - «Åpne med annen app» ligger alltid i toppmenyen
+- Filer åpner i «Mapper». «Oversikt» ved siden av viser alle filer i én liste med kategorier og Nedlastinger
 - «Mapper»: bla i lagringen som i Utforsker. Mapper øverst, sti-linje med ledd du kan trykke på, pil opp og tilbake-sveip ett nivå om gangen
 - I Mapper: sortering og «Vis skjulte filer» under sorteringsknappen. Hold inne på filer for å merke, dele eller slette
 

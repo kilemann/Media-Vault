@@ -2,6 +2,11 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.12.1] – 2026-12-07
+
+### Endret
+- Filer: «Mapper» er nå første fane og åpnes som standard; «Oversikt» (alle filer i én liste) er nr. 2
+
 ## [0.12.0] – 2026-12-07
 
 ### Nytt
