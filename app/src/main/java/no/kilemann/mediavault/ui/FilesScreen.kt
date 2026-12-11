@@ -126,7 +126,7 @@ fun FilesScreen(
         selected.keys.filter { it !in keys }.forEach { selected.remove(it) }
     }
     // Tilbake: først valg, så ut av Nedlastinger. Deretter tar AppRoot over (til Galleri).
-    var mode by rememberSaveable { mutableIntStateOf(1) } // 0 = Oversikt, 1 = Mapper (Mapper åpnes først)
+    var mode by rememberSaveable { mutableIntStateOf(1) } // 0 = Oversikt, 1 = Mapper (åpnes først), 2 = Nettverk
     BackHandler(enabled = mode == 0 && (selected.isNotEmpty() || filter.downloads)) {
         if (selected.isNotEmpty()) selected.clear() else vm.setDownloads(false)
     }
@@ -152,12 +152,17 @@ fun FilesScreen(
 
     Column(Modifier.fillMaxSize()) {
         // Mapper først, så Oversikt (alle filer i én liste)
-        TabRow(selectedTabIndex = if (mode == 1) 0 else 1) {
+        TabRow(selectedTabIndex = when (mode) { 1 -> 0; 0 -> 1; else -> 2 }) {
             Tab(selected = mode == 1, onClick = { mode = 1; selected.clear() }, text = { Text("Mapper") })
             Tab(selected = mode == 0, onClick = { mode = 0 }, text = { Text("Oversikt") })
+            Tab(selected = mode == 2, onClick = { mode = 2; selected.clear() }, text = { Text("Nettverk") })
         }
         if (mode == 1) {
             Box(Modifier.weight(1f)) { FolderBrowser(vm, onOpen, onDelete) }
+            return@Column
+        }
+        if (mode == 2) {
+            Box(Modifier.weight(1f)) { NetworkBrowser(vm) }
             return@Column
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {

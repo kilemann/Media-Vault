@@ -12,3 +12,9 @@ data/Updater.kt|openWrite|1|«Last ned og installer»: gir APK-en til Androids i
 data/NetworkShares.kt|openFile(|1|«Send til nettverksmappe»: lager en NY fil på PC/Linux-delingen. Bruker FILE_CREATE, som feiler hvis navnet finnes – ledig navn («navn (2)») velges først, så ingenting overskrives. Filene på telefonen bare leses
 data/NetworkShares.kt|.rm(|1|«Send til nettverksmappe»: hvis sendingen avbrytes eller feiler midt i en fil, fjernes bare den uferdige fila appen selv nettopp opprettet
 data/NetworkShares.kt|share.mkdir|1|«Send til nettverksmappe» av hele mapper: lager mappestrukturen på PC/Linux. Toppmappa får ledig navn («Ferie (2)» hvis «Ferie» finnes), så innholdet blandes aldri inn i en eksisterende mappe
+data/SmbDownload.kt|openFile(|1|«Kopier til telefon» fra nettverksmappe: åpner fila på PC/Linux KUN for lesing (GENERIC_READ, FILE_OPEN)
+data/SmbDownload.kt|mkdirs(|2|«Kopier til telefon»: lager Download/Media Vault og undermapper for kopierte mapper. Toppmapper får ledig navn («Ferie (2)»)
+data/SmbDownload.kt|createNewFile|1|«Kopier til telefon»: lager en NY fil på telefonen; feiler hvis navnet finnes (ledig navn «navn (2)» velges først), så ingenting overskrives
+data/SmbDownload.kt|outputStream(|1|«Kopier til telefon»: skriver innholdet inn i den nye fila som nettopp ble laget
+data/SmbDownload.kt|setLastModified|1|«Kopier til telefon»: setter datoen på den nye kopien lik originalen, så den sorteres riktig i Galleri
+data/SmbDownload.kt|.delete(|1|«Kopier til telefon»: hvis kopieringen avbrytes eller feiler midt i en fil, slettes bare den uferdige kopien appen selv laget

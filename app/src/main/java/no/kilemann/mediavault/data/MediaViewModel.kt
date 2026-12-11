@@ -80,6 +80,13 @@ sealed interface UploadState {
     data class Done(val share: NetShare, val dir: String, val result: UploadResult) : UploadState
 }
 
+sealed interface DownloadState {
+    data object Idle : DownloadState
+    data class Running(val index: Int, val count: Int, val name: String, val done: Long, val total: Long) : DownloadState
+    data class Done(val result: DownloadResult) : DownloadState
+    data class Failed(val message: String) : DownloadState
+}
+
 sealed interface DupState {
     data object Idle : DupState
     data class Running(val done: Int, val total: Int) : DupState
@@ -306,6 +313,39 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
             upload.value = UploadState.Done(share, dir, res)
         }
     }
+
+    val download = MutableStateFlow<DownloadState>(DownloadState.Idle)
+    private var downloadJob: Job? = null
+
+    /** Kopier fra nettverksmappe til Download/Media Vault. Lager bare nye filer, overskriver aldri. */
+    fun startDownload(share: NetShare, entries: List<RemoteEntry>) {
+        if (downloadJob?.isActive == true || entries.isEmpty()) return
+        download.value = DownloadState.Running(0, 0, "Finner filer …", 0, 0)
+        downloadJob = viewModelScope.launch(Dispatchers.IO) {
+            var last = 0L
+            download.value = try {
+                val res = SmbDownload.download(share, shareStore.password(share.id), entries) { i, n, name, done, tot ->
+                    val now = System.currentTimeMillis()
+                    if (now - last > 150 || done == tot) {
+                        last = now
+                        download.value = DownloadState.Running(i, n, name, done, tot)
+                    }
+                }
+                // La Android registrere de nye filene, så de vises i Galleri og Filer
+                if (res.writtenPaths.isNotEmpty()) {
+                    android.media.MediaScannerConnection.scanFile(getApplication(), res.writtenPaths.toTypedArray(), null, null)
+                }
+                DownloadState.Done(res)
+            } catch (e: Throwable) {
+                DownloadState.Failed(SmbClientHelper.friendlyError(e))
+            }
+            reload()
+            reloadFiles()
+        }
+    }
+
+    fun cancelDownload() { downloadJob?.cancel() }
+    fun clearDownload() { if (downloadJob?.isActive != true) download.value = DownloadState.Idle }
 
     fun cancelUpload() { uploadJob?.cancel() }
     fun clearUpload() { if (uploadJob?.isActive != true) upload.value = UploadState.Idle }

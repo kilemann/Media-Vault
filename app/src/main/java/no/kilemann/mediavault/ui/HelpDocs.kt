@@ -58,6 +58,8 @@ val USER_GUIDE = """
 - Ingenting blir overskrevet: finnes navnet, får fila «navn (2)». Filene på telefonen endres ikke
 - Hold appen åpen til sendingen er ferdig. Avbryter du, fjernes bare den uferdige fila
 - Telefonen må være på samme nett som maskinen (vanligvis wifi hjemme)
+- Hente fra maskinen: Filer → «Nettverk». Bla i mappene, trykk på filer eller hold inne på mapper for å merke, og trykk «Kopier til telefon»
+- Kopiene havner i Download/Media Vault og vises i Galleri og Filer. Finnes navnet, får kopien «navn (2)». Filene på maskinen endres ikke
 
 ## Rydd
 - Trykk på et bilde for å se det i fullskjerm. Sveip for neste, og trykk «Merk» øverst for å merke for sletting

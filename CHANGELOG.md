@@ -2,6 +2,22 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.14.0] – 2026-12-11
+
+### Nytt
+- Filer → «Nettverk»: bla i nettverksmappene på PC og Linux (mapper først, så filer med størrelse og dato)
+- Kopier til telefon: merk filer (trykk) og mapper (hold inne), og trykk «Kopier til telefon»
+  - Havner i Download/Media Vault; mapper kopieres med undermapper
+  - Overskriver aldri: finnes navnet, får kopien «navn (2)» og mappen «Navn (2)»; fila lages slik at den feiler
+    i stedet for å overskrive
+  - Kopien får samme dato som originalen, og Android får beskjed slik at den vises i Galleri og Filer med en gang
+  - Fremdrift og avbryt; avbrytes en fil, slettes bare den uferdige kopien
+  - Filene på maskinen åpnes bare for lesing
+
+### Endret
+- Filsikkerhetssjekken: 6 nye godkjente steder for kopiering til telefonen (alle beskrevet i allowlist),
+  og sjekken ser nå også etter createNewFile
+
 ## [0.13.1] – 2026-12-11
 
 ### Nytt
