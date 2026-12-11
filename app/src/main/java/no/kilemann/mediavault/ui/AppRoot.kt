@@ -31,6 +31,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Share
@@ -144,6 +145,7 @@ fun AppRoot(vm: MediaViewModel) {
 
     // ---- Sletting: bekreft -> skjulte filer slettes, resten via systemets papirkurv-dialog ----
     var pendingDelete by remember { mutableStateOf<List<MediaItem>?>(null) }
+    var sendTo by remember { mutableStateOf<List<no.kilemann.mediavault.data.UploadSource>?>(null) }
     var openFile by remember { mutableStateOf<FileItem?>(null) }
     var pendingFileDelete by remember { mutableStateOf<List<FileItem>?>(null) }
     val trashLauncher = rememberLauncherForActivityResult(
@@ -190,6 +192,7 @@ fun AppRoot(vm: MediaViewModel) {
                 onClose = { selection.clear() },
                 onSelectAll = { gallery.items.forEach { selection[it.key] = it } },
                 onShare = { shareItems(context, selection.values.toList()) },
+                onSend = { sendTo = selection.values.map { it.toUpload(context) } },
                 onDelete = { requestDelete(selection.values.toList()) },
             ) else TopAppBar(
                 navigationIcon = {
@@ -384,6 +387,7 @@ fun AppRoot(vm: MediaViewModel) {
     }
 
     if (showInfo) InfoDialog(vm = vm, onDismiss = { showInfo = false })
+    sendTo?.let { SendToNetworkDialog(vm, it) { sendTo = null } }
 }
 
 @Composable
@@ -393,6 +397,7 @@ private fun SelectionBar(
     onClose: () -> Unit,
     onSelectAll: () -> Unit,
     onShare: () -> Unit,
+    onSend: () -> Unit,
     onDelete: () -> Unit,
 ) {
     TopAppBar(
@@ -406,6 +411,7 @@ private fun SelectionBar(
         actions = {
             IconButton(onClick = onSelectAll) { Icon(Icons.Filled.SelectAll, "Velg alle") }
             IconButton(onClick = onShare) { Icon(Icons.Filled.Share, "Del") }
+            IconButton(onClick = onSend) { Icon(Icons.Filled.CloudUpload, "Send til nettverksmappe") }
             IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, "Slett") }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Gold.copy(alpha = 0.22f)),
@@ -442,6 +448,8 @@ private fun InfoDialog(vm: MediaViewModel, onDismiss: () -> Unit) {
     val includeHidden by vm.includeHidden.collectAsStateWithLifecycle()
     val scanning by vm.hiddenScanning.collectAsStateWithLifecycle()
     var doc by remember { mutableIntStateOf(0) } // 0 = ingen, 1 = bruksanvisning, 2 = endringslogg
+    var netShares by remember { mutableStateOf(false) }
+    if (netShares) ManageSharesDialog(vm) { netShares = false }
     val changelog = rememberChangelog()
     when (doc) {
         1 -> DocDialog("Bruksanvisning", USER_GUIDE) { doc = 0 }
@@ -491,6 +499,8 @@ private fun InfoDialog(vm: MediaViewModel, onDismiss: () -> Unit) {
                     enabled = access.allFiles && includeHidden && !scanning,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text(if (scanning) "Skanner …" else "Skann skjulte mapper på nytt") }
+                HorizontalDivider()
+                OutlinedButton(onClick = { netShares = true }, modifier = Modifier.fillMaxWidth()) { Text("Nettverksmapper") }
                 HorizontalDivider()
                 SkinPicker(vm)
                 HorizontalDivider()

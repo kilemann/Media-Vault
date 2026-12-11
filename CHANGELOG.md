@@ -2,6 +2,25 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.13.0] – 2026-12-11
+
+### Nytt
+- Nettverksmapper: send filer fra telefonen til delte mapper på PC (Windows) og Linux (Samba), via SMB2/3
+  - Legg til under (i) → Nettverksmapper: adresse, delingsnavn, brukernavn og passord, med «Test tilkobling».
+    Lim gjerne inn \\192.168.1.20\Bilder – adressen deles opp selv
+  - Passordet lagres kryptert med en nøkkel i Android Keystore
+  - Sky-ikonet i valglinja i Galleri, Filer og Mapper: velg maskin, bla til mappe og «Send hit»
+  - Fremdrift per fil og totalt, og mulighet for å avbryte
+  - Overskriver aldri: finnes navnet, får fila «navn (2)», og fila opprettes slik at den feiler i stedet for å
+    overskrive. Avbrytes en fil, fjernes bare den uferdige fila appen selv laget
+  - Husker sist brukte maskin og mappe
+- Biblioteker: smbj 0.15.0 (SMB) og Bouncy Castle (gir MD4, som NTLM-innlogging trenger og Android mangler)
+- Tester for navngiving og stier på nettverksmappa
+
+### Endret
+- Valglinja i Filer og Mapper bruker ikoner (velg alle, del, send) så alt får plass
+- Filsikkerhetssjekken dekker også skriving og sletting på nettverksmapper (2 nye godkjente steder)
+
 ## [0.12.1] – 2026-12-07
 
 ### Endret

@@ -50,6 +50,14 @@ val USER_GUIDE = """
 - «Mapper»: bla i lagringen som i Utforsker. Mapper øverst, sti-linje med ledd du kan trykke på, pil opp og tilbake-sveip ett nivå om gangen
 - I Mapper: sortering og «Vis skjulte filer» under sorteringsknappen. Hold inne på filer for å merke, dele eller slette
 
+## Nettverksmapper (PC og Linux)
+- Legg til under (i) → Nettverksmapper: adresse (f.eks. 192.168.1.20), delingsnavn, brukernavn og passord. «Test tilkobling» sjekker at alt stemmer
+- Windows: kontoen på PC-en. Linux: Samba-brukeren. Passordet lagres kryptert på telefonen
+- Send: merk filer i Galleri, Filer eller Mapper og trykk sky-ikonet. Velg maskin og mappe, og trykk «Send hit»
+- Ingenting blir overskrevet: finnes navnet, får fila «navn (2)». Filene på telefonen endres ikke
+- Hold appen åpen til sendingen er ferdig. Avbryter du, fjernes bare den uferdige fila
+- Telefonen må være på samme nett som maskinen (vanligvis wifi hjemme)
+
 ## Rydd
 - Trykk på et bilde for å se det i fullskjerm. Sveip for neste, og trykk «Merk» øverst for å merke for sletting
 - Merk direkte med sirkelen i hjørnet, avkrysningen eller langt trykk

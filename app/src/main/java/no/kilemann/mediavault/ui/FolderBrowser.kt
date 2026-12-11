@@ -32,6 +32,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Share
@@ -75,6 +76,7 @@ import no.kilemann.mediavault.data.FileKind
 import no.kilemann.mediavault.data.FileSort
 import no.kilemann.mediavault.data.FileTypes
 import no.kilemann.mediavault.data.MediaViewModel
+import no.kilemann.mediavault.data.UploadSource
 import no.kilemann.mediavault.data.Thumb
 import java.io.File
 
@@ -129,6 +131,8 @@ fun FolderBrowser(vm: MediaViewModel, onOpen: (FileItem) -> Unit, onDelete: (Lis
     val listState = rememberLazyListState()
     var infoFor by remember { mutableStateOf<List<FileItem>?>(null) }
     infoFor?.let { FileInfoDialog(it) { infoFor = null } }
+    var sendTo by remember { mutableStateOf<List<UploadSource>?>(null) }
+    sendTo?.let { SendToNetworkDialog(vm, it) { sendTo = null } }
 
     val listing by produceState<Listing?>(null, path, sort, showHidden, files, media) {
         val p = path
@@ -256,13 +260,15 @@ fun FolderBrowser(vm: MediaViewModel, onOpen: (FileItem) -> Unit, onDelete: (Lis
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = { selected.clear() }) { Icon(Icons.Filled.Close, "Fjern valg") }
-                    Text(
-                        "${selected.size} valgt · ${formatSize(selected.values.sumOf { it.size })}",
-                        Modifier.weight(1f), fontWeight = FontWeight.Medium,
-                    )
+                    Column(Modifier.weight(1f)) {
+                        Text("${selected.size} valgt", fontWeight = FontWeight.Medium, maxLines = 1)
+                        Text(formatSize(selected.values.sumOf { it.size }), fontSize = 12.sp, color = Color.Gray, maxLines = 1)
+                    }
                     IconButton(onClick = { infoFor = selected.values.toList() }) { Icon(Icons.Filled.Info, "Filinfo") }
-                    OutlinedButton(onClick = { shareFiles(context, selected.values.toList()) }) { Text("Del") }
-                    Spacer(Modifier.width(6.dp))
+                    IconButton(onClick = { shareFiles(context, selected.values.toList()) }) { Icon(Icons.Filled.Share, "Del") }
+                    IconButton(onClick = { sendTo = selected.values.map { it.toUpload(context) } }) {
+                        Icon(Icons.Filled.CloudUpload, "Send til nettverksmappe")
+                    }
                     Button(onClick = { onDelete(selected.values.toList()) }) { Text("Slett") }
                 }
             }

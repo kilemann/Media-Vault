@@ -31,6 +31,8 @@ import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Attachment
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Description
@@ -84,6 +86,7 @@ import no.kilemann.mediavault.data.FileItem
 import no.kilemann.mediavault.data.FileKind
 import no.kilemann.mediavault.data.FileSort
 import no.kilemann.mediavault.data.MediaViewModel
+import no.kilemann.mediavault.data.UploadSource
 
 fun fileIcon(kind: FileKind): ImageVector = when (kind) {
     FileKind.IMAGE -> Icons.Filled.Image
@@ -114,6 +117,8 @@ fun FilesScreen(
     var sortMenu by remember { mutableStateOf(false) }
     var infoFor by remember { mutableStateOf<List<FileItem>?>(null) }
     infoFor?.let { FileInfoDialog(it) { infoFor = null } }
+    var sendTo by remember { mutableStateOf<List<UploadSource>?>(null) }
+    sendTo?.let { SendToNetworkDialog(vm, it) { sendTo = null } }
 
     LaunchedEffect(access.allFiles) { if (access.allFiles) vm.loadFilesIfNeeded() }
     LaunchedEffect(data.items) {
@@ -248,15 +253,16 @@ fun FilesScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = { selected.clear() }) { Icon(Icons.Filled.Close, "Fjern valg") }
-                    Text(
-                        "${selected.size} valgt · ${formatSize(selected.values.sumOf { it.size })}",
-                        Modifier.weight(1f), fontWeight = FontWeight.Medium,
-                    )
+                    Column(Modifier.weight(1f)) {
+                        Text("${selected.size} valgt", fontWeight = FontWeight.Medium, maxLines = 1)
+                        Text(formatSize(selected.values.sumOf { it.size }), fontSize = 12.sp, color = Color.Gray, maxLines = 1)
+                    }
                     IconButton(onClick = { infoFor = selected.values.toList() }) { Icon(Icons.Filled.Info, "Filinfo") }
-                    OutlinedButton(onClick = { data.items.forEach { selected[it.key] = it } }) { Text("Alle") }
-                    Spacer(Modifier.width(6.dp))
-                    OutlinedButton(onClick = { shareFiles(context, selected.values.toList()) }) { Text("Del") }
-                    Spacer(Modifier.width(6.dp))
+                    IconButton(onClick = { data.items.forEach { selected[it.key] = it } }) { Icon(Icons.Filled.SelectAll, "Velg alle") }
+                    IconButton(onClick = { shareFiles(context, selected.values.toList()) }) { Icon(Icons.Filled.Share, "Del") }
+                    IconButton(onClick = { sendTo = selected.values.map { it.toUpload(context) } }) {
+                        Icon(Icons.Filled.CloudUpload, "Send til nettverksmappe")
+                    }
                     Button(onClick = { onDelete(selected.values.toList()) }) { Text("Slett") }
                 }
             }

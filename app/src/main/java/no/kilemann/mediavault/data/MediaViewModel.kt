@@ -74,6 +74,12 @@ sealed interface CameraScan {
     data class Done(val stats: CameraStats) : CameraScan
 }
 
+sealed interface UploadState {
+    data object Idle : UploadState
+    data class Running(val index: Int, val count: Int, val name: String, val done: Long, val total: Long) : UploadState
+    data class Done(val share: NetShare, val dir: String, val result: UploadResult) : UploadState
+}
+
 sealed interface DupState {
     data object Idle : DupState
     data class Running(val done: Int, val total: Int) : DupState
@@ -259,6 +265,50 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
         }
         return GalleryData(sorted, entries)
     }
+
+    // ---------- Nettverksmapper (SMB) ----------
+
+    val shareStore = ShareStore(app)
+    val shares = MutableStateFlow(shareStore.list())
+    val upload = MutableStateFlow<UploadState>(UploadState.Idle)
+    private var uploadJob: Job? = null
+
+    fun saveShare(s: NetShare, password: String?): NetShare {
+        val saved = shareStore.save(s, password)
+        shares.value = shareStore.list()
+        return saved
+    }
+
+    fun removeShare(id: String) {
+        shareStore.remove(id)
+        shares.value = shareStore.list()
+    }
+
+    /** Send til nettverksmappe. Kjører mens appen er åpen; filene på telefonen bare leses. */
+    fun startUpload(share: NetShare, dir: String, sources: List<UploadSource>) {
+        if (uploadJob?.isActive == true || sources.isEmpty()) return
+        shareStore.lastTarget = share.id to dir
+        val total = sources.sumOf { it.size.coerceAtLeast(0) }
+        upload.value = UploadState.Running(0, sources.size, sources.first().name, 0, total)
+        uploadJob = viewModelScope.launch(Dispatchers.IO) {
+            var last = 0L
+            val res = try {
+                SmbClientHelper.upload(share, shareStore.password(share.id), dir, sources) { i, name, done, tot ->
+                    val now = System.currentTimeMillis()
+                    if (now - last > 150 || done == tot) {
+                        last = now
+                        upload.value = UploadState.Running(i, sources.size, name, done, tot)
+                    }
+                }
+            } catch (e: Throwable) {
+                UploadResult(0, emptyList(), listOf("Tilkobling" to SmbClientHelper.friendlyError(e)), false)
+            }
+            upload.value = UploadState.Done(share, dir, res)
+        }
+    }
+
+    fun cancelUpload() { uploadJob?.cancel() }
+    fun clearUpload() { if (uploadJob?.isActive != true) upload.value = UploadState.Idle }
 
     // ---------- Kamerainfo (EXIF) for Nerd-fanen ----------
 

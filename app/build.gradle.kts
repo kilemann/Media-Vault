@@ -5,8 +5,8 @@ plugins {
 }
 
 // Versjon: oppdater begge ved hver release, og skriv i CHANGELOG.md
-val appVersionName = "0.12.1"
-val appVersionCode = 18
+val appVersionName = "0.13.0"
+val appVersionCode = 19
 
 android {
     namespace = "no.kilemann.mediavault"
@@ -68,6 +68,8 @@ android {
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        resources.excludes += "/META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+        resources.excludes += "/META-INF/DEPENDENCIES"
     }
 }
 
@@ -101,6 +103,10 @@ dependencies {
     // Arkiver: TAR og 7z (ZIP bruker Javas innebygde støtte)
     implementation("org.apache.commons:commons-compress:1.27.1")
     implementation("org.tukaani:xz:1.10")
+
+    // Nettverksmapper (SMB2/3 mot Windows og Samba). Bouncy Castle gir MD4 til NTLM-innlogging.
+    implementation("com.hierynomus:smbj:0.15.0")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("net.sf.kxml:kxml2:2.3.0") // XML-parser for testene (samme API som Androids)

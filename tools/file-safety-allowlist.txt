@@ -9,3 +9,5 @@ data/ArchiveReader.kt|mkdirs(|3|«Pakk ut hit» i arkivvisning: lager en NY mapp
 data/ArchiveReader.kt|outputStream(|1|«Pakk ut hit»: skriver de utpakkede filene inn i den nye mappa (aldri utenfor den – sjekk mot «zip slip»)
 data/Updater.kt|outputStream(|1|«Last ned og installer» oppdatering: lagrer APK i appens egen private cache (ikke dine filer)
 data/Updater.kt|openWrite|1|«Last ned og installer»: gir APK-en til Androids installasjonsprogram. Gjelder bare Media Vault selv
+data/NetworkShares.kt|openFile(|1|«Send til nettverksmappe»: lager en NY fil på PC/Linux-delingen. Bruker FILE_CREATE, som feiler hvis navnet finnes – ledig navn («navn (2)») velges først, så ingenting overskrives. Filene på telefonen bare leses
+data/NetworkShares.kt|.rm(|1|«Send til nettverksmappe»: hvis sendingen avbrytes eller feiler midt i en fil, fjernes bare den uferdige fila appen selv nettopp opprettet
