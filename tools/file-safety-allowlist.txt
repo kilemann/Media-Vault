@@ -11,3 +11,4 @@ data/Updater.kt|outputStream(|1|«Last ned og installer» oppdatering: lagrer AP
 data/Updater.kt|openWrite|1|«Last ned og installer»: gir APK-en til Androids installasjonsprogram. Gjelder bare Media Vault selv
 data/NetworkShares.kt|openFile(|1|«Send til nettverksmappe»: lager en NY fil på PC/Linux-delingen. Bruker FILE_CREATE, som feiler hvis navnet finnes – ledig navn («navn (2)») velges først, så ingenting overskrives. Filene på telefonen bare leses
 data/NetworkShares.kt|.rm(|1|«Send til nettverksmappe»: hvis sendingen avbrytes eller feiler midt i en fil, fjernes bare den uferdige fila appen selv nettopp opprettet
+data/NetworkShares.kt|share.mkdir|1|«Send til nettverksmappe» av hele mapper: lager mappestrukturen på PC/Linux. Toppmappa får ledig navn («Ferie (2)» hvis «Ferie» finnes), så innholdet blandes aldri inn i en eksisterende mappe

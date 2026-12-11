@@ -20,6 +20,11 @@ class RemoteNamesTest {
         assertEquals(".bashrc (2)", RemoteNames.freeName(".bashrc") { it == ".bashrc" })
     }
 
+    @Test fun mappeMedPunktumFaarNummerPaaSlutten() {
+        assertEquals("Ferie.2025 (2)", RemoteNames.freeName("Ferie.2025", isDir = true) { it == "Ferie.2025" })
+        assertEquals("Ferie (3)", RemoteNames.freeName("Ferie", isDir = true) { it == "Ferie" || it == "Ferie (2)" })
+    }
+
     @Test fun stier() {
         assertEquals("fil.jpg", RemoteNames.join("", "fil.jpg"))
         assertEquals("Bilder\\2026\\fil.jpg", RemoteNames.join("Bilder\\2026", "fil.jpg"))

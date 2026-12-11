@@ -123,9 +123,10 @@ object RemoteNames {
 
     fun parent(dir: String): String = dir.trimEnd('\\', '/').substringBeforeLast('\\', "")
 
-    fun freeName(name: String, exists: (String) -> Boolean): String {
+    /** [isDir] = mappe: «Ferie.2025» blir «Ferie.2025 (2)» (punktum er ikke filendelse). */
+    fun freeName(name: String, isDir: Boolean = false, exists: (String) -> Boolean): String {
         if (!exists(name)) return name
-        val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
+        val dot = if (isDir) name.length else name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
         val base = name.substring(0, dot)
         val ext = name.substring(dot)
         var n = 2
@@ -134,8 +135,11 @@ object RemoteNames {
     }
 }
 
-/** Noe som skal sendes: navn, størrelse og hvordan det leses fra telefonen (bare lesing). */
-class UploadSource(val name: String, val size: Long, val open: () -> InputStream?)
+/**
+ * Noe som skal sendes: navn, størrelse og hvordan det leses fra telefonen (bare lesing).
+ * [relDir] = undermappe på maskinen (f.eks. «Ferie\\Dag 1») når en hel mappe sendes.
+ */
+class UploadSource(val name: String, val size: Long, val relDir: String = "", val open: () -> InputStream?)
 
 class UploadResult(val sent: Int, val renamed: List<Pair<String, String>>, val failed: List<Pair<String, String>>, val cancelled: Boolean)
 
@@ -204,11 +208,32 @@ object SmbClientHelper {
         val failed = ArrayList<Pair<String, String>>()
         var cancelled = false
         withShare(s, password) { share ->
+            // Hele mapper: toppmappa får ledig navn («Ferie (2)» hvis «Ferie» finnes), undermapper lages ved behov
+            val topNames = HashMap<String, String>()
+            val madeDirs = HashSet<String>()
+            fun exists(p: String) = share.folderExists(p) || share.fileExists(p)
+            fun targetDir(rel: String): String {
+                if (rel.isEmpty()) return dir
+                val top = rel.substringBefore('\\')
+                val chosen = topNames.getOrPut(top) { RemoteNames.freeName(top, isDir = true) { exists(RemoteNames.join(dir, it)) } }
+                return RemoteNames.join(dir, chosen + rel.removePrefix(top))
+            }
+            fun ensureDir(target: String) {
+                if (target == dir || target in madeDirs) return
+                ensureDir(RemoteNames.parent(target).takeIf { it.length >= dir.length } ?: dir)
+                if (!share.folderExists(target)) share.mkdir(target)
+                madeDirs += target
+            }
             for ((i, src) in sources.withIndex()) {
                 if (job?.isActive == false) { cancelled = true; break }
                 onProgress(i, src.name, done, total)
-                val name = RemoteNames.freeName(src.name) { share.fileExists(RemoteNames.join(dir, it)) }
-                val path = RemoteNames.join(dir, name)
+                val folder = try {
+                    targetDir(src.relDir).also { ensureDir(it) }
+                } catch (e: Throwable) {
+                    failed += src.name to friendlyError(e); continue
+                }
+                val name = RemoteNames.freeName(src.name) { share.fileExists(RemoteNames.join(folder, it)) }
+                val path = RemoteNames.join(folder, name)
                 var created = false
                 try {
                     val input = src.open() ?: error("Kunne ikke lese fila på telefonen")

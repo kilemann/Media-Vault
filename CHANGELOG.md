@@ -2,6 +2,19 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.13.1] – 2026-12-11
+
+### Nytt
+- Mapper: hold inne på en mappe for å merke den (flere mapper og filer kan merkes samtidig)
+- Merkede mapper kan sendes til nettverksmappe med hele innholdet og undermappestrukturen
+  - Toppmappa får ledig navn på maskinen («Ferie (2)» hvis «Ferie» finnes), så ingenting blandes eller overskrives
+- Filinfo (i) for merkede mapper viser sammendrag av alle filene i dem
+
+### Merk
+- Deling og sletting gjelder fortsatt bare filer; knappene er grå når mapper er merket
+- Tomme mapper sendes ikke (bare mapper som inneholder filer)
+- Filsikkerhetssjekken: nytt godkjent sted for å lage mapper på nettverksmappa
+
 ## [0.13.0] – 2026-12-11
 
 ### Nytt

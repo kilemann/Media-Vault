@@ -55,6 +55,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -128,6 +130,11 @@ fun FolderBrowser(vm: MediaViewModel, onOpen: (FileItem) -> Unit, onDelete: (Lis
     val files by vm.allFiles.collectAsStateWithLifecycle()
     val media by vm.allItems.collectAsStateWithLifecycle()
     val selected = remember { mutableStateMapOf<String, FileItem>() }
+    // Merkede mapper (sti → mappe). Kan sendes til nettverksmappe med hele innholdet.
+    val selectedDirs = remember { mutableStateMapOf<String, File>() }
+    var preparing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val anySelected = selected.isNotEmpty() || selectedDirs.isNotEmpty()
     val listState = rememberLazyListState()
     var infoFor by remember { mutableStateOf<List<FileItem>?>(null) }
     infoFor?.let { FileInfoDialog(it) { infoFor = null } }
@@ -138,11 +145,11 @@ fun FolderBrowser(vm: MediaViewModel, onOpen: (FileItem) -> Unit, onDelete: (Lis
         val p = path
         value = withContext(Dispatchers.IO) { Listing(p, listDir(File(p), sort, showHidden)) }
     }
-    LaunchedEffect(path) { selected.clear(); listState.scrollToItem(0) }
+    LaunchedEffect(path) { selected.clear(); selectedDirs.clear(); listState.scrollToItem(0) }
 
     val atRoot = path == root.dir.path
-    BackHandler(enabled = selected.isNotEmpty() || !atRoot) {
-        if (selected.isNotEmpty()) selected.clear() else path = File(path).parent ?: root.dir.path
+    BackHandler(enabled = anySelected || !atRoot) {
+        if (anySelected) { selected.clear(); selectedDirs.clear() } else path = File(path).parent ?: root.dir.path
     }
 
     fun toItem(f: File): FileItem = index[f.path] ?: run {
@@ -156,6 +163,20 @@ fun FolderBrowser(vm: MediaViewModel, onOpen: (FileItem) -> Unit, onDelete: (Lis
         )
     }
     fun toggle(it: FileItem) { if (selected.remove(it.path) == null) selected[it.path] = it }
+    fun toggleDir(f: File) { if (selectedDirs.remove(f.path) == null) selectedDirs[f.path] = f }
+
+    /** Alle filer i merkede mapper (bare lesing), med undermappe-sti relativt til mappa som ble merket. */
+    fun expandDirs(): List<Pair<File, String>> = selectedDirs.values.flatMap { top ->
+        top.walkTopDown().filter { it.isFile }.map { f ->
+            val rel = f.parentFile!!.path.removePrefix(top.parent ?: "").trim('/').replace('/', '\\')
+            f to rel
+        }.toList()
+    }
+
+    /** Merkede filer + filer i merkede mapper, som FileItem (for filinfo). */
+    suspend fun allSelectedItems(): List<FileItem> = withContext(Dispatchers.IO) {
+        selected.values.toList() + expandDirs().map { (f, _) -> toItem(f) }
+    }
 
     Column(Modifier.fillMaxSize()) {
         if (roots.size > 1) {
@@ -236,14 +257,20 @@ fun FolderBrowser(vm: MediaViewModel, onOpen: (FileItem) -> Unit, onDelete: (Lis
                         )
                     }
                     items(entries, key = { it.file.path }) { e ->
-                        if (e.isDir) FolderRow(e) { if (selected.isEmpty()) path = e.file.path }
+                        if (e.isDir) FolderRow(
+                            e,
+                            isSelected = selectedDirs.containsKey(e.file.path),
+                            selecting = anySelected,
+                            onClick = { if (anySelected) toggleDir(e.file) else path = e.file.path },
+                            onLongClick = { toggleDir(e.file) },
+                        )
                         else {
                             val item = remember(e.file.path, index) { toItem(e.file) }
                             FileRow(
                                 item = item,
                                 isSelected = selected.containsKey(item.path),
-                                selecting = selected.isNotEmpty(),
-                                onClick = { if (selected.isNotEmpty()) toggle(item) else onOpen(item) },
+                                selecting = anySelected,
+                                onClick = { if (anySelected) toggle(item) else onOpen(item) },
                                 onLongClick = { toggle(item) },
                                 onShare = { shareFiles(context, listOf(item)) },
                             )
@@ -253,23 +280,48 @@ fun FolderBrowser(vm: MediaViewModel, onOpen: (FileItem) -> Unit, onDelete: (Lis
             }
         }
 
-        if (selected.isNotEmpty()) {
+        if (anySelected) {
             Surface(tonalElevation = 3.dp) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = { selected.clear() }) { Icon(Icons.Filled.Close, "Fjern valg") }
+                    IconButton(onClick = { selected.clear(); selectedDirs.clear() }) { Icon(Icons.Filled.Close, "Fjern valg") }
                     Column(Modifier.weight(1f)) {
-                        Text("${selected.size} valgt", fontWeight = FontWeight.Medium, maxLines = 1)
-                        Text(formatSize(selected.values.sumOf { it.size }), fontSize = 12.sp, color = Color.Gray, maxLines = 1)
+                        Text(
+                            listOfNotNull(
+                                selectedDirs.size.takeIf { it > 0 }?.let { "$it ${if (it == 1) "mappe" else "mapper"}" },
+                                selected.size.takeIf { it > 0 }?.let { "$it ${if (it == 1) "fil" else "filer"}" },
+                            ).joinToString(" + "),
+                            fontWeight = FontWeight.Medium, maxLines = 1,
+                        )
+                        Text(
+                            if (preparing) "Forbereder …" else formatSize(selected.values.sumOf { it.size }) +
+                                if (selectedDirs.isNotEmpty()) " + mapper" else "",
+                            fontSize = 12.sp, color = Color.Gray, maxLines = 1,
+                        )
                     }
-                    IconButton(onClick = { infoFor = selected.values.toList() }) { Icon(Icons.Filled.Info, "Filinfo") }
-                    IconButton(onClick = { shareFiles(context, selected.values.toList()) }) { Icon(Icons.Filled.Share, "Del") }
-                    IconButton(onClick = { sendTo = selected.values.map { it.toUpload(context) } }) {
+                    IconButton(enabled = !preparing, onClick = {
+                        preparing = true
+                        scope.launch { infoFor = allSelectedItems(); preparing = false }
+                    }) { Icon(Icons.Filled.Info, "Filinfo") }
+                    // Deling og sletting gjelder bare filer; mapper kan sendes til nettverksmappe
+                    IconButton(enabled = selectedDirs.isEmpty(), onClick = { shareFiles(context, selected.values.toList()) }) {
+                        Icon(Icons.Filled.Share, "Del")
+                    }
+                    IconButton(enabled = !preparing, onClick = {
+                        preparing = true
+                        scope.launch {
+                            val dirFiles = withContext(Dispatchers.IO) { expandDirs() }
+                            sendTo = selected.values.map { it.toUpload(context) } + dirFiles.map { (f, rel) ->
+                                UploadSource(f.name, f.length(), rel) { f.inputStream() }
+                            }
+                            preparing = false
+                        }
+                    }) {
                         Icon(Icons.Filled.CloudUpload, "Send til nettverksmappe")
                     }
-                    Button(onClick = { onDelete(selected.values.toList()) }) { Text("Slett") }
+                    Button(enabled = selectedDirs.isEmpty(), onClick = { onDelete(selected.values.toList()) }) { Text("Slett") }
                 }
             }
         }
@@ -277,9 +329,18 @@ fun FolderBrowser(vm: MediaViewModel, onOpen: (FileItem) -> Unit, onDelete: (Lis
 }
 
 @Composable
-private fun FolderRow(e: Entry, onClick: () -> Unit) {
+private fun FolderRow(
+    e: Entry,
+    isSelected: Boolean,
+    selecting: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth()
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .background(if (isSelected) Gold.copy(alpha = 0.2f) else Color.Transparent)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(40.dp).background(CardColor, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
@@ -292,6 +353,7 @@ private fun FolderRow(e: Entry, onClick: () -> Unit) {
                 fontSize = 12.sp, color = Color.Gray, maxLines = 1,
             )
         }
+        if (selecting) Checkbox(checked = isSelected, onCheckedChange = { onLongClick() })
     }
 }
 
