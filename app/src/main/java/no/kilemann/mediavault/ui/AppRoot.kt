@@ -441,88 +441,14 @@ private fun PermissionScreen(onRequest: () -> Unit, onOpenSettings: () -> Unit) 
 }
 
 @Composable
-private fun InfoDialog(vm: MediaViewModel, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val access by vm.access.collectAsStateWithLifecycle()
-    val all by vm.allItems.collectAsStateWithLifecycle()
-    val includeHidden by vm.includeHidden.collectAsStateWithLifecycle()
-    val scanning by vm.hiddenScanning.collectAsStateWithLifecycle()
-    var doc by remember { mutableIntStateOf(0) } // 0 = ingen, 1 = bruksanvisning, 2 = endringslogg
-    var netShares by remember { mutableStateOf(false) }
-    if (netShares) ManageSharesDialog(vm) { netShares = false }
-    val changelog = rememberChangelog()
-    when (doc) {
-        1 -> DocDialog("Bruksanvisning", USER_GUIDE) { doc = 0 }
-        2 -> DocDialog("Endringslogg", changelog) { doc = 0 }
-    }
-
-    val images = all.count { !it.isVideo }
-    val videos = all.size - images
-    val hiddenCount = all.count { it.hidden }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Media Vault v${BuildConfig.VERSION_NAME}") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Alle bilder og videoer på telefonen samlet: kamera, skjermbilder og bilder fra apper.")
-                Text("$images bilder · $videos videoer · ${formatSize(all.sumOf { it.size })}")
-                if (hiddenCount > 0) Text("Herav $hiddenCount fra skjulte mapper", color = Color.Gray)
-                HorizontalDivider()
-                Text("Tilgang til bilder/video: " + when {
-                    access.full -> "Full"
-                    access.partial -> "Kun utvalgte"
-                    else -> "Ingen"
-                })
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Ta med skjulte mapper (.nomedia)")
-                        Text(
-                            if (access.allFiles) "Tilgang til alle filer: gitt" else "Krever «Tilgang til alle filer»",
-                            fontSize = 12.sp, color = Color.Gray,
-                        )
-                    }
-                    Switch(checked = includeHidden && access.allFiles, onCheckedChange = { on ->
-                        if (on && !access.allFiles) {
-                            context.startActivity(
-                                Intent(
-                                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                                    Uri.parse("package:${context.packageName}"),
-                                )
-                            )
-                            vm.setIncludeHidden(true)
-                        } else vm.setIncludeHidden(on)
-                    })
-                }
-                OutlinedButton(
-                    onClick = { vm.reload(rescanHidden = true) },
-                    enabled = access.allFiles && includeHidden && !scanning,
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (scanning) "Skanner …" else "Skann skjulte mapper på nytt") }
-                HorizontalDivider()
-                OutlinedButton(onClick = { netShares = true }, modifier = Modifier.fillMaxWidth()) { Text("Nettverksmapper") }
-                HorizontalDivider()
-                SkinPicker(vm)
-                HorizontalDivider()
-                UpdateSection(vm)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { doc = 1 }, modifier = Modifier.weight(1f)) { Text("Bruksanvisning") }
-                    OutlinedButton(onClick = { doc = 2 }, modifier = Modifier.weight(1f)) { Text("Endringslogg") }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Lukk") } },
-        modifier = Modifier.background(Color.Transparent),
-    )
-}
+private fun InfoDialog(vm: MediaViewModel, onDismiss: () -> Unit) = InfoScreen(vm, onDismiss)
 
 @Composable
-private fun UpdateSection(vm: MediaViewModel) {
+internal fun UpdateSection(vm: MediaViewModel) {
     val context = LocalContext.current
     val state by vm.updateState.collectAsStateWithLifecycle()
     val current = BuildConfig.VERSION_NAME
 
-    Text("Oppdateringer", fontWeight = FontWeight.SemiBold)
     when (val s = state) {
         is UpdateState.Idle, is UpdateState.UpToDate, is UpdateState.Error, is UpdateState.Checking -> {
             when (s) {
@@ -570,9 +496,8 @@ private fun UpdateSection(vm: MediaViewModel) {
 }
 
 @Composable
-private fun SkinPicker(vm: MediaViewModel) {
+internal fun SkinPicker(vm: MediaViewModel) {
     val current by vm.skin.collectAsStateWithLifecycle()
-    Text("Utseende", fontWeight = FontWeight.SemiBold)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Skin.entries.forEach { sk ->
             val st = skinStyle(sk)

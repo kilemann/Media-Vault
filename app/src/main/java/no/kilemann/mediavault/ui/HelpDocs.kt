@@ -81,8 +81,8 @@ val USER_GUIDE = """
 ## Tilbake
 - Tilbake-sveip går ett steg om gangen. Appen lukkes bare fra galleriet uten søk, filter eller valg
 
-## Innstillinger under (i)
-- Skjulte mapper (.nomedia), Utseende (fem skins) og Se etter oppdateringer
+## Om Media Vault (i)
+- Egen side med kort for Oppdatering, Bibliotek, Tilganger, Skjulte mapper, Nettverksmapper, Utseende og Hjelp
 
 ## Dine filer er trygge
 - Appen leser bare, helt til du selv trykker på en knapp som endrer noe

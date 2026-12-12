@@ -2,6 +2,15 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.14.1] – 2026-12-12
+
+### Endret
+- (i) er nå en egen side «Om Media Vault» i stedet for et langt vindu, ryddet i kort som Androids innstillinger:
+  - Topp med logo, versjon og «Ny versjon tilgjengelig»
+  - Oppdatering · Bibliotek (tall-ruter for bilder, videoer, totalt) · Tilganger (status + knapp når noe mangler)
+  · Skjulte mapper (bryter og «Skann på nytt») · Nettverksmapper · Utseende · Hjelp (bruksanvisning, endringslogg)
+- På nettbrett holdes innholdet til en lesbar bredde
+
 ## [0.14.0] – 2026-12-11
 
 ### Nytt
