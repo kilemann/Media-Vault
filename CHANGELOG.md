@@ -2,6 +2,22 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.15.0] – 2026-12-16
+
+### Nytt
+- «Åpne med Media Vault»: Media Vault vises i «Åpne med» når du trykker på filer i andre apper
+  (Filer, Gmail, Drive …), og åpner dem i eget lesevindu med appens egne lesere
+  - PDF, Word, Excel, PowerPoint, OpenDocument, tekst/kode, ZIP/7z/TAR, APK, lyd, bilder og video
+  - Bare lesing: ingen slett-knapp eller utpakking, og originalen endres aldri
+  - PDF, bilder, video og lyd leses direkte; andre typer kopieres midlertidig til appens private cache
+    (forrige kopi ryddes bort neste gang)
+- PDF: åpnes der du slapp sist, og trykk på sidetelleren for «Gå til side» (med første/siste)
+- Google-snarveier (.gdoc, .gsheet, .gslides …): vises som Google-dokument med «Åpne i Google»
+- Tester: trygge filnavn for kopier (ingen mapper/«../»), Google-typer og lenker
+
+### Endret
+- Filsikkerhetssjekken: 3 nye godkjente steder for den midlertidige kopien i appens private cache
+
 ## [0.14.1] – 2026-12-12
 
 ### Endret

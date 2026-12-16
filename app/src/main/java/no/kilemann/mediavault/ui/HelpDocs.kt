@@ -61,6 +61,18 @@ val USER_GUIDE = """
 - Hente fra maskinen: Filer → «Nettverk». Bla i mappene, trykk på filer eller hold inne på mapper for å merke, og trykk «Kopier til telefon»
 - Kopiene havner i Download/Media Vault og vises i Galleri og Filer. Finnes navnet, får kopien «navn (2)». Filene på maskinen endres ikke
 
+## Åpne med Media Vault
+- Trykk på en fil i en annen app (Filer, Gmail, Drive …) og velg Media Vault under «Åpne med»
+- Virker for PDF, Word, Excel, PowerPoint, OpenDocument, tekst, arkiver, APK, lyd, bilder og video
+- Bare lesing: ingen sletting eller utpakking derfra, og originalen endres aldri. Tilbake tar deg tilbake til appen du kom fra
+- Vil du at PDF alltid skal åpnes i Media Vault: velg Media Vault og «Alltid» når Android spør
+- Google-snarveier (.gdoc, .gsheet …): innholdet ligger i Drive – trykk «Åpne i Google»
+
+## PDF
+- Åpnes der du slapp sist
+- Trykk på sidetelleren nederst for å gå til en side (eller første/siste)
+- Søk, tekst på siden, lenker og passord: se knappene øverst (Android 15 eller nyere)
+
 ## Rydd
 - Trykk på et bilde for å se det i fullskjerm. Sveip for neste, og trykk «Merk» øverst for å merke for sletting
 - Merk direkte med sirkelen i hjørnet, avkrysningen eller langt trykk

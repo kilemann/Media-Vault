@@ -58,6 +58,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -69,7 +71,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -159,7 +163,8 @@ internal fun PdfView(item: FileItem) {
         }
         return
     }
-    PdfDocument(doc.renderer)
+    // Husk side per fil (navn + størrelse), også for PDF-er åpnet fra andre apper
+    PdfDocument(doc.renderer, memoryKey = "${item.name}|${item.size}")
 }
 
 @Composable
@@ -200,12 +205,25 @@ private fun PdfMessage(text: String, item: FileItem) {
 }
 
 @Composable
-private fun PdfDocument(renderer: PdfRenderer) {
+private fun PdfDocument(renderer: PdfRenderer, memoryKey: String) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val mutex = remember { Mutex() }
-    val listState = rememberLazyListState()
+    val prefs = remember { context.getSharedPreferences("pdf_pages", Context.MODE_PRIVATE) }
+    val startPage = remember(memoryKey) {
+        prefs.getInt(memoryKey, 0).coerceIn(0, (renderer.pageCount - 1).coerceAtLeast(0))
+    }
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = startPage)
+    // Lagre side når du blar (bare hvilken side – fila endres ikke)
+    LaunchedEffect(listState, memoryKey) {
+        snapshotFlow { listState.firstVisibleItemIndex }.collect { prefs.edit().putInt(memoryKey, it).apply() }
+    }
+    var goTo by remember { mutableStateOf(false) }
+    if (goTo) GoToPageDialog(renderer.pageCount, listState.firstVisibleItemIndex + 1, onDismiss = { goTo = false }) { p ->
+        goTo = false
+        scope.launch { listState.scrollToItem(p - 1) }
+    }
     val pages = remember { mutableStateMapOf<Int, PageInfo>() }
     var scale by remember { mutableFloatStateOf(1f) }
     var offsetX by remember { mutableFloatStateOf(0f) }
@@ -354,10 +372,13 @@ private fun PdfDocument(renderer: PdfRenderer) {
                 }
             }
             Text(
-                "Side ${listState.firstVisibleItemIndex + 1} av ${renderer.pageCount}",
-                fontSize = 12.sp, color = Color.White,
+                "Side ${listState.firstVisibleItemIndex + 1} av ${renderer.pageCount}  ›",
+                fontSize = 13.sp, color = Color.White,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(10.dp)
-                    .background(Color(0x99000000), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0x99000000))
+                    .clickable { goTo = true }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
             )
         }
     }
@@ -461,5 +482,31 @@ private fun PageTextDialog(renderer: PdfRenderer, mutex: Mutex, page: Int, onDis
             ) { Text("Kopier alt") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Lukk") } },
+    )
+}
+
+/** «Gå til side»: trykk på sidetelleren nederst. */
+@Composable
+private fun GoToPageDialog(pages: Int, current: Int, onDismiss: () -> Unit, onGo: (Int) -> Unit) {
+    var text by remember { mutableStateOf(current.toString()) }
+    val n = text.toIntOrNull()?.takeIf { it in 1..pages }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Gå til side") },
+        text = {
+            OutlinedTextField(
+                value = text, onValueChange = { v -> text = v.filter { it.isDigit() }.take(6) },
+                singleLine = true, label = { Text("Side (1–$pages)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { n?.let(onGo) }),
+            )
+        },
+        confirmButton = { TextButton(enabled = n != null, onClick = { n?.let(onGo) }) { Text("Gå") } },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { onGo(1) }) { Text("Første") }
+                TextButton(onClick = { onGo(pages) }) { Text("Siste") }
+            }
+        },
     )
 }

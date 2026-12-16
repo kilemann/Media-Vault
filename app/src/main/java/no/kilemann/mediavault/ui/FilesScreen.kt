@@ -91,6 +91,7 @@ import no.kilemann.mediavault.data.UploadSource
 fun fileIcon(kind: FileKind): ImageVector = when (kind) {
     FileKind.IMAGE -> Icons.Filled.Image
     FileKind.VIDEO -> Icons.Filled.Movie
+    FileKind.GOOGLE -> Icons.Filled.Description
     FileKind.PDF -> Icons.Filled.PictureAsPdf
     FileKind.AUDIO -> Icons.Filled.AudioFile
     FileKind.TEXT -> Icons.Filled.Code

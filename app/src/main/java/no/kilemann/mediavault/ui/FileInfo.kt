@@ -45,6 +45,7 @@ private val NB = Locale.forLanguageTag("nb-NO")
 fun kindLabel(k: FileKind): String = when (k) {
     FileKind.IMAGE -> "Bilde"
     FileKind.VIDEO -> "Video"
+    FileKind.GOOGLE -> "Google-snarvei (innholdet ligger i Drive)"
     FileKind.PDF -> "PDF-dokument"
     FileKind.AUDIO -> "Lyd"
     FileKind.TEXT -> "Tekst / kode"

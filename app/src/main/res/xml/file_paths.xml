@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
     <external-path name="ext" path="." />
+    <!-- Midlertidige kopier av filer åpnet fra andre apper -->
+    <cache-path name="open" path="open/" />
 </paths>

@@ -109,10 +109,13 @@ import no.kilemann.mediavault.data.OfficeText
 fun FileViewer(
     item: FileItem,
     onClose: () -> Unit,
-    onDelete: (FileItem) -> Unit,
+    /** null = ingen slett-knapp (f.eks. filer åpnet fra andre apper). */
+    onDelete: ((FileItem) -> Unit)?,
     onChanged: () -> Unit,
     /** false = vist som høyre rute på nettbrett (uten fullskjerm-marger, med lukk-kryss). */
     fullscreen: Boolean = true,
+    /** Åpnet fra en annen app: bare lesing (ingen utpakking eller sletting). */
+    external: Boolean = false,
 ) {
     val context = LocalContext.current
     var showInfo by remember { mutableStateOf(false) }
@@ -142,18 +145,19 @@ fun FileViewer(
                 IconButton(onClick = { openWith(context, item) }) {
                     Icon(Icons.AutoMirrored.Filled.OpenInNew, "Åpne med annen app")
                 }
-                IconButton(onClick = { onDelete(item) }) { Icon(Icons.Filled.Delete, "Slett") }
+                if (onDelete != null) IconButton(onClick = { onDelete(item) }) { Icon(Icons.Filled.Delete, "Slett") }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (item.kind) {
                     FileKind.IMAGE -> ZoomableImage(item.toMediaItem(), onTap = {})
                     FileKind.VIDEO -> VideoPage(item.toMediaItem(), active = true, onTap = {})
+                    FileKind.GOOGLE -> GoogleView(item)
                     FileKind.PDF -> PdfView(item)
                     FileKind.AUDIO -> AudioView(item)
                     FileKind.TEXT -> TextFileView(item)
                     FileKind.DOCX, FileKind.PPTX, FileKind.ODF -> OfficeTextView(item)
                     FileKind.XLSX -> SheetView(item)
-                    FileKind.ZIP, FileKind.TAR, FileKind.TGZ, FileKind.SEVENZ, FileKind.RAR -> ArchiveView(item, onChanged)
+                    FileKind.ZIP, FileKind.TAR, FileKind.TGZ, FileKind.SEVENZ, FileKind.RAR -> ArchiveView(item, onChanged, canExtract = !external)
                     FileKind.APK -> ApkView(item)
                     FileKind.OTHER -> OtherView(item)
                 }
@@ -341,7 +345,7 @@ private fun SheetView(item: FileItem) {
 // ---------------- Arkiv ----------------
 
 @Composable
-private fun ArchiveView(item: FileItem, onChanged: () -> Unit) {
+private fun ArchiveView(item: FileItem, onChanged: () -> Unit, canExtract: Boolean = true) {
     if (!ArchiveReader.canRead(item.kind)) {
         Message("RAR-filer kan ikke åpnes inne i appen (lukket format).", item)
         return
@@ -362,7 +366,7 @@ private fun ArchiveView(item: FileItem, onChanged: () -> Unit) {
                 Text("$files filer", fontWeight = FontWeight.SemiBold)
                 Text("Utpakket: ${formatSize(entries.sumOf { it.size.coerceAtLeast(0) })}", fontSize = 12.sp, color = Color.Gray)
             }
-            Button(
+            if (canExtract) Button(
                 enabled = !extracting,
                 onClick = {
                     extracting = true
@@ -482,5 +486,38 @@ private fun OtherView(item: FileItem) {
         Text("Denne filtypen kan ikke vises inne i appen.", color = Color.Gray)
         Spacer(Modifier.height(8.dp))
         Button(onClick = { openWith(context, item) }) { Text("Åpne med annen app") }
+    }
+}
+
+// ---------------- Google-snarvei ----------------
+
+@Composable
+private fun GoogleView(item: FileItem) {
+    val context = LocalContext.current
+    val url by produceState<String?>(null, item.key) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { (context.contentResolver.openInputStream(item.uri) ?: item.file.inputStream()).use { it.readBytes().decodeToString() } }
+                .getOrNull()?.let { no.kilemann.mediavault.data.GoogleShortcut.url(it) }
+        }
+    }
+    Column(
+        Modifier.fillMaxSize().padding(28.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(fileIcon(item.kind), null, Modifier.size(64.dp), tint = Gold)
+        Text(no.kilemann.mediavault.data.GoogleShortcut.label(item.name), fontWeight = FontWeight.SemiBold)
+        Text(
+            "Dette er bare en snarvei. Selve dokumentet ligger i Google Drive og må åpnes der.",
+            color = Color.Gray, fontSize = 14.sp,
+        )
+        val u = url
+        Button(
+            enabled = u != null,
+            onClick = {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) }
+                    .onFailure { Toast.makeText(context, "Fant ingen app som kan åpne lenken", Toast.LENGTH_SHORT).show() }
+            },
+        ) { Text(if (u == null) "Fant ingen lenke i snarveien" else "Åpne i Google") }
     }
 }

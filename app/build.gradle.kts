@@ -5,8 +5,8 @@ plugins {
 }
 
 // Versjon: oppdater begge ved hver release, og skriv i CHANGELOG.md
-val appVersionName = "0.14.1"
-val appVersionCode = 22
+val appVersionName = "0.15.0"
+val appVersionCode = 23
 
 android {
     namespace = "no.kilemann.mediavault"
@@ -110,4 +110,5 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("net.sf.kxml:kxml2:2.3.0") // XML-parser for testene (samme API som Androids)
+    testImplementation("org.json:json:20240303") // ekte org.json i testene (Androids er bare stubber der)
 }

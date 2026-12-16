@@ -8,7 +8,7 @@ enum class FileCategory(val label: String) {
 }
 
 /** Hvilken visning inne i appen filen får. */
-enum class FileKind { IMAGE, VIDEO, PDF, AUDIO, TEXT, DOCX, XLSX, PPTX, ODF, ZIP, TAR, TGZ, SEVENZ, RAR, APK, OTHER }
+enum class FileKind { IMAGE, VIDEO, GOOGLE, PDF, AUDIO, TEXT, DOCX, XLSX, PPTX, ODF, ZIP, TAR, TGZ, SEVENZ, RAR, APK, OTHER }
 
 data class FileItem(
     val key: String,
@@ -54,12 +54,15 @@ object FileTypes {
     private val docExt = setOf("doc", "xls", "ppt", "rtf", "epub", "odt", "ods", "odp", "pages", "numbers", "key")
     private val archiveExt = setOf("zip", "jar", "tar", "tgz", "gz", "bz2", "xz", "7z", "rar", "zst")
 
+    private val googleExt = setOf("gdoc", "gsheet", "gslides", "gdraw", "gform", "gmap", "gsite")
+
     fun ext(name: String) = name.substringAfterLast('.', "").lowercase()
 
     fun kind(name: String, mime: String): FileKind {
         val e = ext(name)
         val n = name.lowercase()
         return when {
+            e in googleExt || mime.startsWith("application/vnd.google-apps") -> FileKind.GOOGLE
             mime.startsWith("image/") -> FileKind.IMAGE
             mime.startsWith("video/") -> FileKind.VIDEO
             e == "pdf" || mime == "application/pdf" -> FileKind.PDF
@@ -82,7 +85,7 @@ object FileTypes {
     fun category(kind: FileKind, name: String): FileCategory = when (kind) {
         FileKind.IMAGE -> FileCategory.IMAGES
         FileKind.VIDEO -> FileCategory.VIDEOS
-        FileKind.PDF, FileKind.TEXT, FileKind.DOCX, FileKind.XLSX, FileKind.PPTX, FileKind.ODF -> FileCategory.DOCUMENTS
+        FileKind.GOOGLE, FileKind.PDF, FileKind.TEXT, FileKind.DOCX, FileKind.XLSX, FileKind.PPTX, FileKind.ODF -> FileCategory.DOCUMENTS
         FileKind.AUDIO -> FileCategory.AUDIO
         FileKind.ZIP, FileKind.TAR, FileKind.TGZ, FileKind.SEVENZ, FileKind.RAR -> FileCategory.ARCHIVES
         FileKind.APK -> FileCategory.APK

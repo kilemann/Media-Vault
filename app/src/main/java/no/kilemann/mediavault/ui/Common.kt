@@ -241,7 +241,9 @@ fun shareItems(context: Context, items: List<MediaItem>) {
 // ---------- Filer (dokumenter, lyd, arkiver …) ----------
 
 fun fileUri(context: Context, f: no.kilemann.mediavault.data.FileItem): Uri =
-    FileProvider.getUriForFile(context, context.packageName + ".files", f.file)
+    // Filer åpnet fra andre apper deles videre med samme adresse; egne filer via FileProvider som før
+    if (f.key.startsWith("ext:") && f.uri.scheme == "content") f.uri
+    else FileProvider.getUriForFile(context, context.packageName + ".files", f.file)
 
 fun shareFiles(context: Context, items: List<no.kilemann.mediavault.data.FileItem>) {
     if (items.isEmpty()) return

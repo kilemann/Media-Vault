@@ -18,3 +18,6 @@ data/SmbDownload.kt|createNewFile|1|«Kopier til telefon»: lager en NY fil på 
 data/SmbDownload.kt|outputStream(|1|«Kopier til telefon»: skriver innholdet inn i den nye fila som nettopp ble laget
 data/SmbDownload.kt|setLastModified|1|«Kopier til telefon»: setter datoen på den nye kopien lik originalen, så den sorteres riktig i Galleri
 data/SmbDownload.kt|.delete(|1|«Kopier til telefon»: hvis kopieringen avbrytes eller feiler midt i en fil, slettes bare den uferdige kopien appen selv laget
+data/ExternalOpen.kt|.delete(|1|«Åpne med Media Vault» fra andre apper: tømmer appens EGEN private cache-mappe (cache/open) for forrige midlertidige kopi. Rører aldri dine filer eller originalen
+data/ExternalOpen.kt|mkdirs(|1|«Åpne med Media Vault»: lager appens private cache-mappe for midlertidige kopier
+data/ExternalOpen.kt|outputStream(|1|«Åpne med Media Vault»: midlertidig lesekopi i appens private cache for typer som må leses som fil (Word, Excel, arkiv …). Originalen bare leses
