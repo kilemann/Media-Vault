@@ -2,6 +2,17 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.15.1] – 2026-12-17
+
+### Nytt
+- Filinfo (i) overalt:
+  - Nettverk: for filer og mapper på PC/Linux – type, størrelse, opprettet/endret/sist åpnet, full sti,
+    egenskaper (skrivebeskyttet, skjult, arkiv …). Mapper telles opp: antall filer, undermapper, samlet størrelse
+    og typer. Bare lesing fra maskinen
+  - Galleri: (i) i valglinja når bilder/videoer er merket
+  - Rydd: (i) i valglinja
+  - Bildevisning: (i) øverst viser nå samme fulle filinfo som i Filer (med kamerainfo)
+
 ## [0.15.0] – 2026-12-16
 
 ### Nytt

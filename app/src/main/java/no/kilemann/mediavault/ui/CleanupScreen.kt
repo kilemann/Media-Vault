@@ -57,6 +57,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.kilemann.mediavault.data.DupState
 import no.kilemann.mediavault.data.MediaItem
+import no.kilemann.mediavault.data.toFileItem
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import no.kilemann.mediavault.data.MediaViewModel
 import no.kilemann.mediavault.data.Source
 
@@ -80,6 +85,8 @@ fun CleanupScreen(vm: MediaViewModel, onDelete: (List<MediaItem>) -> Unit) {
 
     // Fullskjerm: se bildet før du bestemmer deg; «Merk» i toppmenyen merker for sletting
     var viewer by remember { mutableStateOf<Pair<List<MediaItem>, Int>?>(null) }
+    var infoFor by remember { mutableStateOf<List<no.kilemann.mediavault.data.FileItem>?>(null) }
+    infoFor?.let { FileInfoDialog(it) { infoFor = null } }
     val open: (List<MediaItem>, Int) -> Unit = { list, i -> viewer = list to i }
     viewer?.let { (list, start) ->
         Dialog(
@@ -124,6 +131,9 @@ fun CleanupScreen(vm: MediaViewModel, onDelete: (List<MediaItem>) -> Unit) {
                         "${selected.size} valgt · ${formatSize(selected.values.sumOf { it.size })}",
                         Modifier.weight(1f),
                     )
+                    IconButton(onClick = { infoFor = selected.values.map { it.toFileItem(it.path ?: it.file?.path ?: "") } }) {
+                        Icon(Icons.Filled.Info, "Filinfo")
+                    }
                     OutlinedButton(onClick = { selected.clear() }) { Text("Fjern") }
                     Spacer(Modifier.width(6.dp))
                     OutlinedButton(onClick = { shareItems(context, selected.values.toList()) }) { Text("Del") }

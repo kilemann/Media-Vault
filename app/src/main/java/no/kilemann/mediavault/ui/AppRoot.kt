@@ -90,6 +90,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.kilemann.mediavault.BuildConfig
 import no.kilemann.mediavault.data.FileItem
+import no.kilemann.mediavault.data.toFileItem
 import no.kilemann.mediavault.data.MediaItem
 import no.kilemann.mediavault.data.MediaViewModel
 import no.kilemann.mediavault.data.SortOrder
@@ -145,6 +146,7 @@ fun AppRoot(vm: MediaViewModel) {
 
     // ---- Sletting: bekreft -> skjulte filer slettes, resten via systemets papirkurv-dialog ----
     var pendingDelete by remember { mutableStateOf<List<MediaItem>?>(null) }
+    var mediaInfo by remember { mutableStateOf<List<no.kilemann.mediavault.data.FileItem>?>(null) }
     var sendTo by remember { mutableStateOf<List<no.kilemann.mediavault.data.UploadSource>?>(null) }
     var openFile by remember { mutableStateOf<FileItem?>(null) }
     var pendingFileDelete by remember { mutableStateOf<List<FileItem>?>(null) }
@@ -193,6 +195,7 @@ fun AppRoot(vm: MediaViewModel) {
                 onSelectAll = { gallery.items.forEach { selection[it.key] = it } },
                 onShare = { shareItems(context, selection.values.toList()) },
                 onSend = { sendTo = selection.values.map { it.toUpload(context) } },
+                onInfo = { mediaInfo = selection.values.map { it.toFileItem(it.path ?: it.file?.path ?: "") } },
                 onDelete = { requestDelete(selection.values.toList()) },
             ) else TopAppBar(
                 navigationIcon = {
@@ -388,6 +391,7 @@ fun AppRoot(vm: MediaViewModel) {
 
     if (showInfo) InfoDialog(vm = vm, onDismiss = { showInfo = false })
     sendTo?.let { SendToNetworkDialog(vm, it) { sendTo = null } }
+    mediaInfo?.let { FileInfoDialog(it) { mediaInfo = null } }
 }
 
 @Composable
@@ -398,6 +402,7 @@ private fun SelectionBar(
     onSelectAll: () -> Unit,
     onShare: () -> Unit,
     onSend: () -> Unit,
+    onInfo: () -> Unit,
     onDelete: () -> Unit,
 ) {
     TopAppBar(
@@ -409,6 +414,7 @@ private fun SelectionBar(
             }
         },
         actions = {
+            IconButton(onClick = onInfo) { Icon(Icons.Filled.Info, "Filinfo") }
             IconButton(onClick = onSelectAll) { Icon(Icons.Filled.SelectAll, "Velg alle") }
             IconButton(onClick = onShare) { Icon(Icons.Filled.Share, "Del") }
             IconButton(onClick = onSend) { Icon(Icons.Filled.CloudUpload, "Send til nettverksmappe") }

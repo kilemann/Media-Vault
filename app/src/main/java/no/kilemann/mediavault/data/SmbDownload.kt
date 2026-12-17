@@ -139,3 +139,73 @@ object SmbDownload {
         return DownloadResult(copied, root, renamed, failed, cancelled, written)
     }
 }
+
+/** Filinfo for elementer på nettverksmappa. Bare lesing. */
+data class RemoteInfo(
+    val entry: RemoteEntry,
+    val createdMs: Long?,
+    val accessedMs: Long?,
+    val modifiedMs: Long,
+    val attributes: List<String>,
+    /** For mapper: antall filer og undermapper og samlet størrelse (alt under mappa). */
+    val files: Int,
+    val folders: Int,
+    val bytes: Long,
+    /** Filtype → antall (for mapper og flere valgte). */
+    val kinds: Map<FileKind, Int>,
+)
+
+object SmbInfo {
+
+    private val attrNames = listOf(
+        com.hierynomus.msfscc.FileAttributes.FILE_ATTRIBUTE_READONLY to "Skrivebeskyttet",
+        com.hierynomus.msfscc.FileAttributes.FILE_ATTRIBUTE_HIDDEN to "Skjult",
+        com.hierynomus.msfscc.FileAttributes.FILE_ATTRIBUTE_SYSTEM to "System",
+        com.hierynomus.msfscc.FileAttributes.FILE_ATTRIBUTE_ARCHIVE to "Arkiv",
+        com.hierynomus.msfscc.FileAttributes.FILE_ATTRIBUTE_COMPRESSED to "Komprimert",
+        com.hierynomus.msfscc.FileAttributes.FILE_ATTRIBUTE_ENCRYPTED to "Kryptert",
+    )
+
+    fun info(s: NetShare, password: String, entries: List<RemoteEntry>): List<RemoteInfo> =
+        SmbClientHelper.withShare(s, password) { share ->
+            entries.map { e ->
+                val all = runCatching { share.getFileInformation(e.path) }.getOrNull()
+                val basic = all?.basicInformation
+                val attrs = basic?.fileAttributes ?: 0L
+                var files = 0
+                var folders = 0
+                var bytes = 0L
+                val kinds = HashMap<FileKind, Int>()
+                if (e.isDir) {
+                    // Gå gjennom alt under mappa og tell (bare lesing av mappelister)
+                    val stack = ArrayDeque<String>().apply { add(e.path) }
+                    while (stack.isNotEmpty()) {
+                        val dir = stack.removeLast()
+                        val list = runCatching { share.list(dir) }.getOrDefault(emptyList())
+                        for (i in list) {
+                            if (i.fileName == "." || i.fileName == "..") continue
+                            val p = RemoteNames.join(dir, i.fileName)
+                            if (EnumWithValue.EnumUtils.isSet(i.fileAttributes, FileAttributes.FILE_ATTRIBUTE_DIRECTORY)) {
+                                folders++; stack.add(p)
+                            } else {
+                                files++; bytes += i.endOfFile
+                                kinds.merge(FileTypes.kind(i.fileName, ""), 1, Int::plus)
+                            }
+                        }
+                    }
+                } else {
+                    files = 1
+                    bytes = all?.standardInformation?.endOfFile ?: e.size
+                    kinds[FileTypes.kind(e.name, "")] = 1
+                }
+                RemoteInfo(
+                    entry = e,
+                    createdMs = basic?.creationTime?.toEpochMillis(),
+                    accessedMs = basic?.lastAccessTime?.toEpochMillis(),
+                    modifiedMs = basic?.lastWriteTime?.toEpochMillis() ?: e.modifiedMs,
+                    attributes = attrNames.filter { (a, _) -> EnumWithValue.EnumUtils.isSet(attrs, a) }.map { it.second },
+                    files = files, folders = folders, bytes = bytes, kinds = kinds,
+                )
+            }
+        }
+}

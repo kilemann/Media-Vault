@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -85,6 +86,7 @@ fun NetworkBrowser(vm: MediaViewModel) {
     val selected = remember { mutableStateMapOf<String, RemoteEntry>() }
 
     if (manage) ManageSharesDialog(vm) { manage = false }
+    var infoFor by remember { mutableStateOf<List<RemoteEntry>?>(null) }
     DownloadDialogs(vm)
 
     val share = shares.firstOrNull { it.id == shareId } ?: shares.firstOrNull()
@@ -207,6 +209,7 @@ fun NetworkBrowser(vm: MediaViewModel) {
             Surface(tonalElevation = 3.dp) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { selected.clear() }) { Icon(Icons.Filled.Close, "Fjern valg") }
+                    infoFor?.let { list -> RemoteInfoDialog(vm, share, list) { infoFor = null } }
                     val dirs = selected.values.count { it.isDir }
                     val files = selected.size - dirs
                     Column(Modifier.weight(1f)) {
@@ -222,6 +225,7 @@ fun NetworkBrowser(vm: MediaViewModel) {
                             fontSize = 12.sp, color = Color.Gray, maxLines = 1,
                         )
                     }
+                    IconButton(onClick = { infoFor = selected.values.toList() }) { Icon(Icons.Filled.Info, "Filinfo") }
                     Button(onClick = {
                         vm.startDownload(share, selected.values.toList())
                         selected.clear()

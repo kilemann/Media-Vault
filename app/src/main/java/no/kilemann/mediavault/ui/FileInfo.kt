@@ -192,3 +192,85 @@ private fun MultiInfo(items: List<FileItem>) {
         )
     }
 }
+
+// ---------- Filinfo for nettverksmappe ----------
+
+@Composable
+fun RemoteInfoDialog(
+    vm: no.kilemann.mediavault.data.MediaViewModel,
+    share: no.kilemann.mediavault.data.NetShare,
+    entries: List<no.kilemann.mediavault.data.RemoteEntry>,
+    onDismiss: () -> Unit,
+) {
+    val info by produceState<Result<List<no.kilemann.mediavault.data.RemoteInfo>>?>(null, entries) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { no.kilemann.mediavault.data.SmbInfo.info(share, vm.shareStore.password(share.id), entries) }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                if (entries.size == 1) (if (entries[0].isDir) "Mappeinfo" else "Filinfo") + " (nettverk)"
+                else "${entries.size} elementer (nettverk)",
+            )
+        },
+        text = {
+            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+                val r = info
+                when {
+                    r == null -> {
+                        Text("Leser fra ${share.label} …", fontSize = 13.sp, color = Color.Gray)
+                        LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+                    }
+                    r.isFailure -> Text(
+                        "Feil: ${no.kilemann.mediavault.data.SmbClientHelper.friendlyError(r.exceptionOrNull()!!)}",
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                    )
+                    else -> SelectionContainer { RemoteInfoContent(share, r.getOrThrow()) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Lukk") } },
+    )
+}
+
+@Composable
+private fun RemoteInfoContent(share: no.kilemann.mediavault.data.NetShare, list: List<no.kilemann.mediavault.data.RemoteInfo>) {
+    Column {
+        if (list.size == 1) {
+            val i = list[0]
+            val e = i.entry
+            Text(e.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 6.dp))
+            InfoRow("Type", if (e.isDir) "Mappe" else kindLabel(FileTypes.kind(e.name, "")))
+            if (!e.isDir) InfoRow("Endelse", FileTypes.ext(e.name).let { if (it.isEmpty()) "–" else ".$it" })
+            InfoRow("Størrelse", "${formatSize(i.bytes)} (${bytesExact(i.bytes)})")
+            if (e.isDir) InfoRow("Innhold", "%,d filer i %,d undermapper".format(NB, i.files, i.folders))
+            InfoRow("Endret", formatDate(i.modifiedMs))
+            i.createdMs?.let { InfoRow("Opprettet", formatDate(it)) }
+            i.accessedMs?.let { InfoRow("Sist åpnet", formatDate(it)) }
+            InfoRow("Maskin", share.name.ifBlank { share.host })
+            InfoRow("Full sti", share.label + "\\" + e.path)
+            InfoRow("Egenskaper", i.attributes.ifEmpty { listOf("Ingen") }.joinToString(", "))
+            if (e.isDir && i.kinds.isNotEmpty()) KindsBlock(i.kinds)
+        } else {
+            val files = list.sumOf { it.files }
+            val bytes = list.sumOf { it.bytes }
+            InfoRow("Valgt", "${list.count { it.entry.isDir }} mapper, ${list.count { !it.entry.isDir }} filer")
+            InfoRow("Filer totalt", "%,d".format(NB, files))
+            InfoRow("Størrelse", "${formatSize(bytes)} (${bytesExact(bytes)})")
+            list.minByOrNull { it.modifiedMs }?.let { InfoRow("Eldste", formatDate(it.modifiedMs)) }
+            list.maxByOrNull { it.modifiedMs }?.let { InfoRow("Nyeste", formatDate(it.modifiedMs)) }
+            InfoRow("Maskin", share.label)
+            val kinds = HashMap<FileKind, Int>()
+            list.forEach { r -> r.kinds.forEach { (k, n) -> kinds.merge(k, n, Int::plus) } }
+            if (kinds.isNotEmpty()) KindsBlock(kinds)
+        }
+    }
+}
+
+@Composable
+private fun KindsBlock(kinds: Map<FileKind, Int>) {
+    Text("Typer", fontWeight = FontWeight.SemiBold, color = Gold, modifier = Modifier.padding(top = 8.dp))
+    kinds.entries.sortedByDescending { it.value }.forEach { (k, n) -> InfoRow(kindLabel(k), "%,d".format(NB, n)) }
+}

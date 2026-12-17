@@ -42,6 +42,7 @@ val USER_GUIDE = """
 - Dokumenter, lyd, arkiver, APK og annet. Krever «Tilgang til alle filer»
 - «Nedlastinger» viser alt i Download-mappa, også bilder og video
 - Del-knappen på hver fil sender den videre med ett trykk
+- Filinfo (i) finnes overalt der du kan merke: Galleri, Filer, Mapper, Nettverk og Rydd, og øverst i en åpen fil eller et åpent bilde
 - Filinfo: hold inne på en fil for å merke den, og trykk (i) nederst. Viser type, størrelse, hvor den er lagret, datoer og mer (lengde, oppløsning, sider, kamerainfo). Flere filer gir et sammendrag. (i) finnes også øverst når en fil er åpen
 - PDF (Android 15+): «Søk» med utheving og pil til neste/forrige treff, «Tekst på siden» for å markere og kopiere, trykk på lenker for å åpne dem, og passordbeskyttede PDF-er (passordet lagres ikke)
 - Filene åpnes i appen: PDF, lyd, tekst, Word/PowerPoint (tekst), Excel (tabell), ZIP/7z/TAR (innhold og «Pakk ut hit») og APK

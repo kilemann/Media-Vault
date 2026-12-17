@@ -66,6 +66,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import no.kilemann.mediavault.data.CameraInfoReader
 import no.kilemann.mediavault.data.MediaItem
+import no.kilemann.mediavault.data.toFileItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.font.FontWeight
@@ -146,33 +147,7 @@ fun ViewerScreen(
     }
 
     info?.let { m ->
-        AlertDialog(
-            onDismissRequest = { info = null },
-            title = { Text(m.name) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Mappe: ${m.dir.ifEmpty { "/" }}")
-                    Text("Kilde: ${m.source.label}" + if (m.hidden) " (skjult mappe)" else "")
-                    Text("Dato: ${formatDate(m.dateMs)}")
-                    Text("Størrelse: ${formatSize(m.size)}")
-                    if (m.width > 0) Text("Oppløsning: ${m.width} × ${m.height}")
-                    if (m.durationMs > 0) Text("Lengde: ${formatDuration(m.durationMs)}")
-                    Text("Type: ${m.mime}")
-                    val cam by produceState<List<Pair<String, String>>?>(null, m.key) {
-                        value = withContext(Dispatchers.IO) {
-                            CameraInfoReader.read(context, m)?.let { CameraInfoReader.lines(it) } ?: emptyList()
-                        }
-                    }
-                    if (!m.isVideo) {
-                        cam?.takeIf { it.isNotEmpty() }?.let { lines ->
-                            Text("Kamera", fontWeight = FontWeight.SemiBold, color = Gold, modifier = Modifier.padding(top = 8.dp))
-                            lines.forEach { (k, v) -> Text("$k: $v") }
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { info = null }) { Text("Lukk") } },
-        )
+        FileInfoDialog(listOf(m.toFileItem(m.path ?: m.file?.path ?: ""))) { info = null }
     }
 }
 
