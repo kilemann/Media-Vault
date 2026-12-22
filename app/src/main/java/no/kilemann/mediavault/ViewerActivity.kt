@@ -29,6 +29,12 @@ import kotlinx.coroutines.withContext
 import no.kilemann.mediavault.data.ExternalOpen
 import no.kilemann.mediavault.data.FileItem
 import no.kilemann.mediavault.data.MediaRepository
+import no.kilemann.mediavault.data.RecentStore
+import no.kilemann.mediavault.data.toRecent
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import no.kilemann.mediavault.ui.FileViewer
 import no.kilemann.mediavault.ui.MediaVaultTheme
 import no.kilemann.mediavault.ui.Skin
@@ -67,13 +73,23 @@ class ViewerActivity : ComponentActivity() {
                     when {
                         r == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                         r.isFailure -> Message("Kunne ikke åpne fila: ${r.exceptionOrNull()?.message ?: "ukjent feil"}") { finish() }
-                        else -> FileViewer(
-                            item = r.getOrThrow(),
-                            onClose = { finish() },
-                            onDelete = null,
-                            onChanged = {},
-                            external = true,
-                        )
+                        else -> {
+                            val f = r.getOrThrow()
+                            // Husk den opprinnelige adressen (ikke den midlertidige kopien), så den kan åpnes igjen fra «Nylig»
+                            val entry = remember(f) { f.toRecent("ext") }
+                            val store = remember { RecentStore(this@ViewerActivity) }
+                            var fav by remember { mutableStateOf(store.isFavorite(entry.key)) }
+                            LaunchedEffect(entry.key) { store.add(entry) }
+                            FileViewer(
+                                item = f,
+                                onClose = { finish() },
+                                onDelete = null,
+                                onChanged = {},
+                                external = true,
+                                isFavorite = fav,
+                                onToggleFavorite = { store.toggleFavorite(entry); fav = store.isFavorite(entry.key) },
+                            )
+                        }
                     }
                 }
             }

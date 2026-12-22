@@ -2,6 +2,20 @@
 
 Alle endringer i Media Vault. Versjonsnummer følger `MAJOR.MINOR.PATCH`.
 
+## [0.16.0] – 2026-12-22
+
+### Nytt
+- «Nylig» i Filer: favoritter og sist åpnede filer (lokalt, nettverk og fra andre apper). Stjerne øverst i en åpen fil.
+  Lista er bare henvisninger lagret i appen – filene røres ikke
+- Åpne filer rett fra nettverksmappe: trykk på en fil i «Nettverk», så hentes en midlertidig lesekopi til appens
+  private cache og åpnes. Fila på maskinen åpnes bare for lesing. Hold inne for å merke (som før)
+- Papirkurv i Rydd: se det som er slettet de siste 30 dagene, gjenopprett eller slett for godt (via Androids egen dialog)
+
+### Endret
+- Åpen fil: «Åpne med annen app» og «Slett» er flyttet til ⋮-menyen for å gi plass til stjernen
+- Filsikkerhetslista utvidet fra 18 til 24 steder: midlertidig nettverkskopi i appens cache (SmbPreview) og
+  gjenoppretting/sletting for godt fra papirkurven (TrashRepo)
+
 ## [0.15.1] – 2026-12-17
 
 ### Nytt

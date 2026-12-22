@@ -46,8 +46,14 @@ val USER_GUIDE = """
 - Filinfo: hold inne på en fil for å merke den, og trykk (i) nederst. Viser type, størrelse, hvor den er lagret, datoer og mer (lengde, oppløsning, sider, kamerainfo). Flere filer gir et sammendrag. (i) finnes også øverst når en fil er åpen
 - PDF (Android 15+): «Søk» med utheving og pil til neste/forrige treff, «Tekst på siden» for å markere og kopiere, trykk på lenker for å åpne dem, og passordbeskyttede PDF-er (passordet lagres ikke)
 - Filene åpnes i appen: PDF, lyd, tekst, Word/PowerPoint (tekst), Excel (tabell), ZIP/7z/TAR (innhold og «Pakk ut hit») og APK
-- «Åpne med annen app» ligger alltid i toppmenyen
-- Filer åpner i «Mapper». «Oversikt» ved siden av viser alle filer i én liste med kategorier og Nedlastinger
+- «Åpne med annen app» og «Slett» ligger under ⋮ øverst i en åpen fil
+- Filer åpner i «Mapper». «Oversikt» viser alle filer i én liste med kategorier og Nedlastinger
+
+## Nylig og favoritter
+- Filer → «Nylig»: favoritter øverst, så filene du har åpnet sist (også fra nettverket og fra andre apper)
+- Trykk på stjernen øverst i en åpen fil, eller i lista, for å gjøre den til favoritt
+- Hold inne på en fil i lista for å fjerne den derfra. «Tøm lista» fjerner alle. Selve filene røres aldri
+- Lista lagres bare i appen. Filer som kom fra andre apper kan noen ganger ikke åpnes igjen senere – da åpner du dem fra appen de kom fra
 - «Mapper»: bla i lagringen som i Utforsker. Mapper øverst, sti-linje med ledd du kan trykke på, pil opp og tilbake-sveip ett nivå om gangen
 - I Mapper: sortering og «Vis skjulte filer» under sorteringsknappen. Hold inne på filer for å merke, dele eller slette
 
@@ -59,7 +65,8 @@ val USER_GUIDE = """
 - Ingenting blir overskrevet: finnes navnet, får fila «navn (2)». Filene på telefonen endres ikke
 - Hold appen åpen til sendingen er ferdig. Avbryter du, fjernes bare den uferdige fila
 - Telefonen må være på samme nett som maskinen (vanligvis wifi hjemme)
-- Hente fra maskinen: Filer → «Nettverk». Bla i mappene, trykk på filer eller hold inne på mapper for å merke, og trykk «Kopier til telefon»
+- Åpne fra maskinen: Filer → «Nettverk». Trykk på en fil for å åpne den rett i Media Vault (PDF, bilder, Word …). Den hentes til en midlertidig kopi i appen, som ryddes bort neste gang
+- Kopiere til telefonen: hold inne på filer eller mapper for å merke, trykk for å merke flere, og trykk «Kopier til telefon»
 - Kopiene havner i Download/Media Vault og vises i Galleri og Filer. Finnes navnet, får kopien «navn (2)». Filene på maskinen endres ikke
 
 ## Åpne med Media Vault
@@ -80,6 +87,7 @@ val USER_GUIDE = """
 - Duplikater: finner like filer. Den første i hver gruppe foreslås beholdt
 - Største: de største filene først
 - Skjermbilder: eldste først, med «Eldre enn 30 d»
+- Papirkurv: det som er slettet de siste 30 dagene, med dager igjen på hver. Trykk for å merke, og velg «Gjenopprett» eller «Slett for godt». Android spør alltid før noe skjer
 
 ## Nerd
 - Statistikk: antall, formater, lagring, rekorder og når du tar bilder

@@ -21,3 +21,9 @@ data/SmbDownload.kt|.delete(|1|«Kopier til telefon»: hvis kopieringen avbrytes
 data/ExternalOpen.kt|.delete(|1|«Åpne med Media Vault» fra andre apper: tømmer appens EGEN private cache-mappe (cache/open) for forrige midlertidige kopi. Rører aldri dine filer eller originalen
 data/ExternalOpen.kt|mkdirs(|1|«Åpne med Media Vault»: lager appens private cache-mappe for midlertidige kopier
 data/ExternalOpen.kt|outputStream(|1|«Åpne med Media Vault»: midlertidig lesekopi i appens private cache for typer som må leses som fil (Word, Excel, arkiv …). Originalen bare leses
+data/SmbPreview.kt|.delete(|2|Åpne fil rett fra nettverksmappe: (1) tømmer appens EGEN private cache-mappe (cache/netview) for forrige midlertidige kopi, (2) fjerner den uferdige kopien hvis hentingen avbrytes. Rører aldri dine filer eller fila på PC/Linux
+data/SmbPreview.kt|mkdirs(|1|Åpne fil rett fra nettverksmappe: lager appens private cache-mappe for den midlertidige lesekopien
+data/SmbPreview.kt|openFile(|1|Åpne fil rett fra nettverksmappe: åpner fila på PC/Linux KUN for lesing (GENERIC_READ, FILE_OPEN)
+data/SmbPreview.kt|outputStream(|1|Åpne fil rett fra nettverksmappe: midlertidig lesekopi i appens private cache (cache/netview)
+data/TrashRepo.kt|createTrashRequest|1|Papirkurv → «Gjenopprett»: flytter valgte filer UT av papirkurven igjen (tilbake der de lå). Android viser sin egen systemdialog først
+data/TrashRepo.kt|createDeleteRequest|1|Papirkurv → «Slett for godt»: kun etter appens dialog «Slette for godt?» OG Androids egen systemdialog. Gjelder bare filer som allerede ligger i papirkurven

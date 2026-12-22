@@ -91,6 +91,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.kilemann.mediavault.BuildConfig
 import no.kilemann.mediavault.data.FileItem
 import no.kilemann.mediavault.data.toFileItem
+import no.kilemann.mediavault.data.toRecent
 import no.kilemann.mediavault.data.MediaItem
 import no.kilemann.mediavault.data.MediaViewModel
 import no.kilemann.mediavault.data.SortOrder
@@ -112,6 +113,7 @@ fun AppRoot(vm: MediaViewModel) {
     val gallery by vm.gallery.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
     val updateState by vm.updateState.collectAsStateWithLifecycle()
+    val favorites by vm.favorites.collectAsStateWithLifecycle()
     val updateAvailable = updateState is UpdateState.Available
 
     val permLauncher = rememberLauncherForActivityResult(
@@ -293,6 +295,8 @@ fun AppRoot(vm: MediaViewModel) {
                                         item = f, onClose = { openFile = null },
                                         onDelete = { pendingFileDelete = listOf(it) },
                                         onChanged = { vm.reloadFiles() }, fullscreen = false,
+                                        isFavorite = favorites.any { it.key == f.toRecent().key },
+                                        onToggleFavorite = { vm.toggleFavorite(f.toRecent()) },
                                     )
                                 }
                             }
@@ -317,12 +321,17 @@ fun AppRoot(vm: MediaViewModel) {
         )
     }
 
+    NetPreviewOverlay(vm)
+    // Filer som åpnes, havner i «Nylig» (bare en henvisning)
+    LaunchedEffect(openFile?.key) { openFile?.let { vm.recordOpened(it.toRecent()) } }
     openFile?.takeIf { !(wide && tab == Tab.FILES) }?.let { f ->
         FileViewer(
             item = f,
             onClose = { openFile = null },
             onDelete = { pendingFileDelete = listOf(it) },
             onChanged = { vm.reloadFiles() },
+            isFavorite = favorites.any { it.key == f.toRecent().key },
+            onToggleFavorite = { vm.toggleFavorite(f.toRecent()) },
         )
     }
 

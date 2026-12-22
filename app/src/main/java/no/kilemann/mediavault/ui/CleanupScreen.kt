@@ -35,7 +35,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,7 +65,7 @@ import androidx.compose.material3.IconButton
 import no.kilemann.mediavault.data.MediaViewModel
 import no.kilemann.mediavault.data.Source
 
-private enum class CleanTab(val label: String) { DUPLICATES("Duplikater"), LARGEST("Største"), SCREENSHOTS("Skjermbilder") }
+private enum class CleanTab(val label: String) { DUPLICATES("Duplikater"), LARGEST("Største"), SCREENSHOTS("Skjermbilder"), TRASH("Papirkurv") }
 
 @Composable
 fun CleanupScreen(vm: MediaViewModel, onDelete: (List<MediaItem>) -> Unit) {
@@ -109,7 +109,7 @@ fun CleanupScreen(vm: MediaViewModel, onDelete: (List<MediaItem>) -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = tab.ordinal) {
+        ScrollableTabRow(selectedTabIndex = tab.ordinal, edgePadding = 8.dp) {
             CleanTab.entries.forEach { t ->
                 Tab(selected = tab == t, onClick = { tab = t; selected.clear() }, text = { Text(t.label) })
             }
@@ -119,6 +119,7 @@ fun CleanupScreen(vm: MediaViewModel, onDelete: (List<MediaItem>) -> Unit) {
                 CleanTab.DUPLICATES -> DuplicatesTab(vm, all, selected, ::toggle, open)
                 CleanTab.LARGEST -> LargestTab(all, selected, ::toggle, open)
                 CleanTab.SCREENSHOTS -> ScreenshotsTab(all, selected, ::toggle, open)
+                CleanTab.TRASH -> TrashTab(vm)
             }
         }
         if (selected.isNotEmpty()) {

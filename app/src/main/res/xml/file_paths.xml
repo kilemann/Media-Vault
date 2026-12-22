@@ -3,4 +3,5 @@
     <external-path name="ext" path="." />
     <!-- Midlertidige kopier av filer åpnet fra andre apper -->
     <cache-path name="open" path="open/" />
+    <cache-path name="netview" path="netview/" />
 </paths>

@@ -87,6 +87,13 @@ sealed interface DownloadState {
     data class Failed(val message: String) : DownloadState
 }
 
+sealed interface NetPreviewState {
+    data object Idle : NetPreviewState
+    data class Loading(val name: String, val done: Long, val total: Long) : NetPreviewState
+    data class Ready(val item: FileItem, val entry: RecentEntry) : NetPreviewState
+    data class Failed(val message: String) : NetPreviewState
+}
+
 sealed interface DupState {
     data object Idle : DupState
     data class Running(val done: Int, val total: Int) : DupState
@@ -349,6 +356,48 @@ class MediaViewModel(app: Application) : AndroidViewModel(app) {
 
     fun cancelUpload() { uploadJob?.cancel() }
     fun clearUpload() { if (uploadJob?.isActive != true) upload.value = UploadState.Idle }
+
+    // ---------- Nylig åpnet og favoritter (bare henvisninger, i appens innstillinger) ----------
+
+    val recentStore = RecentStore(app)
+    val recent = MutableStateFlow(recentStore.recent())
+    val favorites = MutableStateFlow(recentStore.favorites())
+
+    fun recordOpened(e: RecentEntry) { recentStore.add(e); recent.value = recentStore.recent() }
+    fun toggleFavorite(e: RecentEntry) { recentStore.toggleFavorite(e); favorites.value = recentStore.favorites() }
+    fun removeRecent(key: String) { recentStore.remove(key); recent.value = recentStore.recent() }
+    fun clearRecent() { recentStore.clearRecent(); recent.value = emptyList() }
+
+    // ---------- Åpne rett fra nettverksmappe ----------
+
+    val netPreview = MutableStateFlow<NetPreviewState>(NetPreviewState.Idle)
+    private var previewJob: Job? = null
+
+    fun openFromNetwork(share: NetShare, entry: RemoteEntry) {
+        previewJob?.cancel()
+        netPreview.value = NetPreviewState.Loading(entry.name, 0, entry.size)
+        previewJob = viewModelScope.launch(Dispatchers.IO) {
+            netPreview.value = try {
+                var last = 0L
+                val item = SmbPreview.fetch(getApplication(), share, shareStore.password(share.id), entry) { done, total ->
+                    val now = System.currentTimeMillis()
+                    if (now - last > 120) { last = now; netPreview.value = NetPreviewState.Loading(entry.name, done, total) }
+                }
+                val rec = RecentEntry(
+                    key = "net:${share.id}:${entry.path}", name = entry.name, mime = item.mime, kind = item.kind.name,
+                    size = entry.size, source = "net", shareId = share.id, remotePath = entry.path,
+                )
+                recordOpened(rec)
+                NetPreviewState.Ready(item, rec)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e // avbrutt: closeNetPreview har allerede satt Idle
+            } catch (e: Throwable) {
+                NetPreviewState.Failed(SmbClientHelper.friendlyError(e))
+            }
+        }
+    }
+
+    fun closeNetPreview() { previewJob?.cancel(); netPreview.value = NetPreviewState.Idle }
 
     // ---------- Kamerainfo (EXIF) for Nerd-fanen ----------
 

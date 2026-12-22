@@ -46,6 +46,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Share
@@ -116,9 +122,13 @@ fun FileViewer(
     fullscreen: Boolean = true,
     /** Åpnet fra en annen app: bare lesing (ingen utpakking eller sletting). */
     external: Boolean = false,
+    /** Favoritt-stjerne i toppmenyen (null = skjult). */
+    isFavorite: Boolean? = null,
+    onToggleFavorite: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var showInfo by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
     if (showInfo) FileInfoDialog(listOf(item)) { showInfo = false }
     Box(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
@@ -140,12 +150,30 @@ fun FileViewer(
                         fontSize = 11.sp, color = Color.Gray, maxLines = 1,
                     )
                 }
+                if (isFavorite != null && onToggleFavorite != null) IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        if (isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
+                        if (isFavorite) "Fjern fra favoritter" else "Legg til i favoritter",
+                        tint = if (isFavorite) Gold else LocalContentColor.current,
+                    )
+                }
                 IconButton(onClick = { showInfo = true }) { Icon(Icons.Filled.Info, "Filinfo") }
                 IconButton(onClick = { shareFiles(context, listOf(item)) }) { Icon(Icons.Filled.Share, "Del") }
-                IconButton(onClick = { openWith(context, item) }) {
-                    Icon(Icons.AutoMirrored.Filled.OpenInNew, "Åpne med annen app")
+                Box {
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Mer") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Åpne med annen app") },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
+                            onClick = { menu = false; openWith(context, item) },
+                        )
+                        if (onDelete != null) DropdownMenuItem(
+                            text = { Text("Slett") },
+                            leadingIcon = { Icon(Icons.Filled.Delete, null) },
+                            onClick = { menu = false; onDelete(item) },
+                        )
+                    }
                 }
-                if (onDelete != null) IconButton(onClick = { onDelete(item) }) { Icon(Icons.Filled.Delete, "Slett") }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (item.kind) {

@@ -127,7 +127,7 @@ fun FilesScreen(
         selected.keys.filter { it !in keys }.forEach { selected.remove(it) }
     }
     // Tilbake: først valg, så ut av Nedlastinger. Deretter tar AppRoot over (til Galleri).
-    var mode by rememberSaveable { mutableIntStateOf(1) } // 0 = Oversikt, 1 = Mapper (åpnes først), 2 = Nettverk
+    var mode by rememberSaveable { mutableIntStateOf(1) } // 0 = Oversikt, 1 = Mapper (åpnes først), 2 = Nettverk, 3 = Nylig
     BackHandler(enabled = mode == 0 && (selected.isNotEmpty() || filter.downloads)) {
         if (selected.isNotEmpty()) selected.clear() else vm.setDownloads(false)
     }
@@ -153,7 +153,8 @@ fun FilesScreen(
 
     Column(Modifier.fillMaxSize()) {
         // Mapper først, så Oversikt (alle filer i én liste)
-        TabRow(selectedTabIndex = when (mode) { 1 -> 0; 0 -> 1; else -> 2 }) {
+        TabRow(selectedTabIndex = when (mode) { 3 -> 0; 1 -> 1; 0 -> 2; else -> 3 }) {
+            Tab(selected = mode == 3, onClick = { mode = 3; selected.clear() }, text = { Text("Nylig") })
             Tab(selected = mode == 1, onClick = { mode = 1; selected.clear() }, text = { Text("Mapper") })
             Tab(selected = mode == 0, onClick = { mode = 0 }, text = { Text("Oversikt") })
             Tab(selected = mode == 2, onClick = { mode = 2; selected.clear() }, text = { Text("Nettverk") })
@@ -164,6 +165,10 @@ fun FilesScreen(
         }
         if (mode == 2) {
             Box(Modifier.weight(1f)) { NetworkBrowser(vm) }
+            return@Column
+        }
+        if (mode == 3) {
+            Box(Modifier.weight(1f)) { RecentScreen(vm, onOpen) }
             return@Column
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {

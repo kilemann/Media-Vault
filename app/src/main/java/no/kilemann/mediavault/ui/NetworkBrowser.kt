@@ -67,6 +67,7 @@ import kotlinx.coroutines.withContext
 import no.kilemann.mediavault.data.DownloadState
 import no.kilemann.mediavault.data.FileTypes
 import no.kilemann.mediavault.data.MediaViewModel
+import no.kilemann.mediavault.data.NetPreviewState
 import no.kilemann.mediavault.data.RemoteEntry
 import no.kilemann.mediavault.data.RemoteNames
 import no.kilemann.mediavault.data.SmbClientHelper
@@ -165,7 +166,7 @@ fun NetworkBrowser(vm: MediaViewModel) {
                     else LazyColumn(Modifier.fillMaxSize()) {
                         item {
                             Text(
-                                "Trykk på mapper for å åpne dem. Hold inne for å merke mapper; trykk på filer for å merke dem.",
+                                "Trykk for å åpne mapper og filer. Hold inne for å merke, så kan du kopiere til telefonen eller se filinfo.",
                                 fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             )
                         }
@@ -176,7 +177,11 @@ fun NetworkBrowser(vm: MediaViewModel) {
                                 Modifier.fillMaxWidth()
                                     .combinedClickable(
                                         onClick = {
-                                            if (e.isDir && selected.isEmpty()) dir = e.path else toggle()
+                                            when {
+                                                selected.isNotEmpty() -> toggle()
+                                                e.isDir -> dir = e.path
+                                                else -> vm.openFromNetwork(share, e) // åpne rett fra nettverket
+                                            }
                                         },
                                         onLongClick = { toggle() },
                                     )
@@ -197,7 +202,7 @@ fun NetworkBrowser(vm: MediaViewModel) {
                                         fontSize = 12.sp, color = Color.Gray, maxLines = 1,
                                     )
                                 }
-                                if (selected.isNotEmpty() || !e.isDir) Checkbox(checked = isSel, onCheckedChange = { toggle() })
+                                if (selected.isNotEmpty()) Checkbox(checked = isSel, onCheckedChange = { toggle() })
                             }
                         }
                     }
@@ -290,5 +295,51 @@ private fun DownloadDialogs(vm: MediaViewModel) {
             confirmButton = { TextButton(onClick = { vm.clearDownload() }) { Text("Lukk") } },
         )
         DownloadState.Idle -> Unit
+    }
+}
+
+/**
+ * Fil åpnet rett fra nettverksmappe: fremdrift mens den hentes, deretter vises den i fullskjerm.
+ * Bare lesing – den midlertidige kopien ligger i appens private cache.
+ */
+@Composable
+fun NetPreviewOverlay(vm: MediaViewModel) {
+    val state by vm.netPreview.collectAsStateWithLifecycle()
+    val favorites by vm.favorites.collectAsStateWithLifecycle()
+    when (val st = state) {
+        is NetPreviewState.Loading -> AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Henter fra nettverket") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(st.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (st.total > 0) LinearProgressIndicator(progress = { st.done / st.total.toFloat() }, modifier = Modifier.fillMaxWidth())
+                    else LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (st.total > 0) Text("${formatSize(st.done)} av ${formatSize(st.total)}", fontSize = 12.sp, color = Color.Gray)
+                }
+            },
+            confirmButton = { TextButton(onClick = { vm.closeNetPreview() }) { Text("Avbryt") } },
+        )
+        is NetPreviewState.Failed -> AlertDialog(
+            onDismissRequest = { vm.closeNetPreview() },
+            title = { Text("Kunne ikke åpne") },
+            text = { Text(st.message) },
+            confirmButton = { TextButton(onClick = { vm.closeNetPreview() }) { Text("Lukk") } },
+        )
+        is NetPreviewState.Ready -> androidx.compose.ui.window.Dialog(
+            onDismissRequest = { vm.closeNetPreview() },
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            FileViewer(
+                item = st.item,
+                onClose = { vm.closeNetPreview() },
+                onDelete = null,
+                onChanged = {},
+                external = true,
+                isFavorite = favorites.any { it.key == st.entry.key },
+                onToggleFavorite = { vm.toggleFavorite(st.entry) },
+            )
+        }
+        NetPreviewState.Idle -> Unit
     }
 }
